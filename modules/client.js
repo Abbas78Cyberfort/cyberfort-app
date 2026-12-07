@@ -1,3 +1,5 @@
+import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from "../supabase-config.js";
+
 const STORAGE_KEY = "cyberfort_client_tickets_v1";
 
 const copy = {
@@ -5,6 +7,8 @@ const copy = {
     title: "Cyberfort Client",
     tag: "Kundportal",
     desc: "Kontakta Cyberfort, skicka supportärenden och följ status på dina förfrågningar.",
+    cloudBadge: "Molnansluten (Supabase)",
+    localBadge: "Lokalt läge (ej kopplad till moln)",
     contactTitle: "Kontaktvägar & Support",
     emailLabel: "E-post",
     webLabel: "Webbplats",
@@ -24,11 +28,14 @@ const copy = {
     messageLabel: "Beskrivning",
     messagePlaceholder: "Beskriv kort vad du behöver hjälp med...",
     submitBtn: "Skicka förfrågan",
-    clearBtn: "Rensa testärenden",
-    submittedMsg: "Förfrågan registrerad med ärende-ID:",
+    submittingBtn: "Skickar...",
+    clearBtn: "Rensa lokala testärenden",
+    submittedMsg: "Förfrågan sparad i molnet med ärende-ID:",
+    submittedLocalMsg: "Förfrågan sparad lokalt med ärende-ID:",
     emptyState: "Inga registrerade ärenden ännu. Skicka ett formulär ovan för att testa.",
     statusLabel: "Ärendestatus",
     deleteBtn: "Ta bort",
+    cloudError: "Kunde inte kommunicera med Supabase:",
     priorities: {
       high: "Hög",
       medium: "Medel",
@@ -48,17 +55,7 @@ const copy = {
         priority: "medium",
         status: "in_progress",
         message: "Vi vill se över varför vår domän fick lägre poäng vid kontroll.",
-        createdAt: "2026-12-06",
-      },
-      {
-        id: "TCK-202",
-        name: "Henrik Holm",
-        email: "henrik@holmbygg.se",
-        topic: "Grundläggande säkerhet för e-post och konto",
-        priority: "high",
-        status: "open",
-        message: "Behöver rådgivning kring multifaktorautentisering för teamet.",
-        createdAt: "2026-12-07",
+        created_at: "2026-12-06",
       },
     ],
   },
@@ -66,6 +63,8 @@ const copy = {
     title: "Cyberfort Client",
     tag: "Client Portal",
     desc: "Reach Cyberfort, submit support requests, and track the status of your inquiries.",
+    cloudBadge: "Cloud Connected (Supabase)",
+    localBadge: "Local Mode (not linked to cloud)",
     contactTitle: "Contact Channels & Support",
     emailLabel: "Email",
     webLabel: "Website",
@@ -85,11 +84,14 @@ const copy = {
     messageLabel: "Details",
     messagePlaceholder: "Briefly describe what you need help with...",
     submitBtn: "Send Request",
-    clearBtn: "Reset sample requests",
-    submittedMsg: "Request submitted with ticket ID:",
+    submittingBtn: "Sending...",
+    clearBtn: "Reset local sample requests",
+    submittedMsg: "Request saved to cloud with ticket ID:",
+    submittedLocalMsg: "Request saved locally with ticket ID:",
     emptyState: "No requests submitted yet. Use the form above to create a test ticket.",
     statusLabel: "Request status",
     deleteBtn: "Delete",
+    cloudError: "Supabase connection issue:",
     priorities: {
       high: "High",
       medium: "Medium",
@@ -109,23 +111,77 @@ const copy = {
         priority: "medium",
         status: "in_progress",
         message: "We want to review why our domain scored lower on the initial check.",
-        createdAt: "2026-12-06",
-      },
-      {
-        id: "TCK-202",
-        name: "Henrik Holm",
-        email: "henrik@holmbygg.se",
-        topic: "Baseline account and email security",
-        priority: "high",
-        status: "open",
-        message: "Looking for guidance on multi-factor authentication for staff accounts.",
-        createdAt: "2026-12-07",
+        created_at: "2026-12-06",
       },
     ],
   },
 };
 
-function loadTickets(fallbackSeed) {
+function sbHeaders() {
+  return {
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    "Content-Type": "application/json",
+    Prefer: "return=representation",
+  };
+}
+
+async function fetchCloudTickets() {
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/tickets?select=*&order=created_at.desc`,
+    { headers: sbHeaders() }
+  );
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`${res.status} - ${errText}`);
+  }
+  return res.json();
+}
+
+async function insertCloudTicket(ticket) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/tickets`, {
+    method: "POST",
+    headers: sbHeaders(),
+    body: JSON.stringify(ticket),
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`${res.status} - ${errText}`);
+  }
+  const rows = await res.json();
+  return rows[0] || ticket;
+}
+
+async function updateCloudTicketStatus(id, status) {
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/tickets?id=eq.${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      headers: sbHeaders(),
+      body: JSON.stringify({ status }),
+    }
+  );
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`${res.status} - ${errText}`);
+  }
+}
+
+async function deleteCloudTicket(id) {
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/tickets?id=eq.${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      headers: sbHeaders(),
+    }
+  );
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`${res.status} - ${errText}`);
+  }
+}
+
+function loadLocalTickets(fallbackSeed) {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [...fallbackSeed];
@@ -136,21 +192,35 @@ function loadTickets(fallbackSeed) {
   }
 }
 
-function saveTickets(tickets) {
+function saveLocalTickets(tickets) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
   } catch {
-    // Ignore storage quota errors in restricted browsers
+    // Ignore storage errors
   }
 }
 
 export function renderClient(container, lang = "sv") {
   const t = copy[lang] || copy.sv;
-  let tickets = loadTickets(t.seedTickets);
-  let noticeText = "";
+  const cloudEnabled = isSupabaseConfigured();
 
-  function persistAndRender() {
-    saveTickets(tickets);
+  let tickets = cloudEnabled ? [] : loadLocalTickets(t.seedTickets);
+  let noticeText = "";
+  let errorText = "";
+  let isSubmitting = false;
+
+  async function initTickets() {
+    if (!cloudEnabled) {
+      paint();
+      return;
+    }
+    try {
+      errorText = "";
+      tickets = await fetchCloudTickets();
+    } catch (err) {
+      errorText = `${t.cloudError} ${err.message}`;
+      tickets = [];
+    }
     paint();
   }
 
@@ -178,7 +248,7 @@ export function renderClient(container, lang = "sv") {
                     <span class="order-id">${escapeHtml(item.id)}</span>
                     <h4 class="order-client">${escapeHtml(item.topic)}</h4>
                     <p class="ticket-meta">
-                      ${escapeHtml(item.name)} · ${escapeHtml(item.email)} · ${escapeHtml(item.createdAt || "")}
+                      ${escapeHtml(item.name)} · ${escapeHtml(item.email)} · ${escapeHtml(item.created_at || "")}
                     </p>
                   </div>
                   <span class="priority-pill prio-${escapeHtml(item.priority)}">
@@ -205,9 +275,11 @@ export function renderClient(container, lang = "sv") {
     container.innerHTML = `
       <div class="module-header-row">
         <h2>${t.title}</h2>
-        <span class="module-tag">${t.tag}</span>
+        <span class="module-tag">${cloudEnabled ? t.cloudBadge : t.localBadge}</span>
       </div>
       <p class="muted">${t.desc}</p>
+
+      ${errorText ? `<div class="alert-box error">${escapeHtml(errorText)}</div>` : ""}
 
       <div class="card-box contact-strip">
         <h3 class="section-heading">${t.contactTitle}</h3>
@@ -303,8 +375,14 @@ export function renderClient(container, lang = "sv") {
           </div>
 
           <div class="form-actions">
-            <button type="submit" class="btn-primary">${t.submitBtn}</button>
-            <button type="button" id="reset-tickets-btn" class="btn-secondary">${t.clearBtn}</button>
+            <button type="submit" class="btn-primary" ${isSubmitting ? "disabled" : ""}>
+              ${isSubmitting ? t.submittingBtn : t.submitBtn}
+            </button>
+            ${
+              !cloudEnabled
+                ? `<button type="button" id="reset-tickets-btn" class="btn-secondary">${t.clearBtn}</button>`
+                : ""
+            }
           </div>
         </form>
       </div>
@@ -321,8 +399,10 @@ export function renderClient(container, lang = "sv") {
     const statusSelects = container.querySelectorAll(".ticket-status-select");
     const deleteBtns = container.querySelectorAll(".delete-ticket-btn");
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (isSubmitting) return;
+
       const name = container.querySelector("#client-name").value.trim();
       const email = container.querySelector("#client-email").value.trim();
       const topic = container.querySelector("#client-topic").value.trim();
@@ -334,7 +414,7 @@ export function renderClient(container, lang = "sv") {
       const ticketId = `TCK-${Math.floor(100 + Math.random() * 900)}`;
       const today = new Date().toISOString().slice(0, 10);
 
-      tickets.unshift({
+      const newTicket = {
         id: ticketId,
         name,
         email,
@@ -342,42 +422,90 @@ export function renderClient(container, lang = "sv") {
         priority,
         status: "open",
         message,
-        createdAt: today,
+        created_at: today,
+      };
+
+      isSubmitting = true;
+      errorText = "";
+      paint();
+
+      try {
+        if (cloudEnabled) {
+          await insertCloudTicket(newTicket);
+          tickets = await fetchCloudTickets();
+          noticeText = `${t.submittedMsg} ${ticketId}`;
+        } else {
+          tickets.unshift(newTicket);
+          saveLocalTickets(tickets);
+          noticeText = `${t.submittedLocalMsg} ${ticketId}`;
+        }
+      } catch (err) {
+        errorText = `${t.cloudError} ${err.message}`;
+      } finally {
+        isSubmitting = false;
+        paint();
+      }
+    });
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        tickets = [...t.seedTickets];
+        saveLocalTickets(tickets);
+        noticeText = "";
+        paint();
       });
-
-      noticeText = `${t.submittedMsg} ${ticketId}`;
-      persistAndRender();
-    });
-
-    resetBtn.addEventListener("click", () => {
-      tickets = [...t.seedTickets];
-      noticeText = "";
-      persistAndRender();
-    });
+    }
 
     statusSelects.forEach((select) => {
-      select.addEventListener("change", (e) => {
+      select.addEventListener("change", async (e) => {
         const card = e.target.closest(".ticket-card");
         const id = card?.dataset.id;
-        const target = tickets.find((item) => item.id === id);
-        if (target) {
-          target.status = e.target.value;
-          persistAndRender();
+        const nextStatus = e.target.value;
+        if (!id) return;
+
+        try {
+          errorText = "";
+          if (cloudEnabled) {
+            await updateCloudTicketStatus(id, nextStatus);
+            tickets = await fetchCloudTickets();
+          } else {
+            const target = tickets.find((item) => item.id === id);
+            if (target) target.status = nextStatus;
+            saveLocalTickets(tickets);
+          }
+          paint();
+        } catch (err) {
+          errorText = `${t.cloudError} ${err.message}`;
+          paint();
         }
       });
     });
 
     deleteBtns.forEach((btn) => {
-      btn.addEventListener("click", (e) => {
+      btn.addEventListener("click", async (e) => {
         const card = e.target.closest(".ticket-card");
         const id = card?.dataset.id;
-        tickets = tickets.filter((item) => item.id !== id);
-        persistAndRender();
+        if (!id) return;
+
+        try {
+          errorText = "";
+          if (cloudEnabled) {
+            await deleteCloudTicket(id);
+            tickets = await fetchCloudTickets();
+          } else {
+            tickets = tickets.filter((item) => item.id !== id);
+            saveLocalTickets(tickets);
+          }
+          paint();
+        } catch (err) {
+          errorText = `${t.cloudError} ${err.message}`;
+          paint();
+        }
       });
     });
   }
 
-  paint();
+  initTickets();
 }
 
 function escapeHtml(str) {
