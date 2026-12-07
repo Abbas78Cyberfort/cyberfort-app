@@ -1002,3 +1002,15 @@ body::after {
 /* ---- status badges glow ---- */
 .badge-ok { box-shadow: 0 0 10px rgba(34, 229, 138, 0.35); }
 .badge-miss { box-shadow: 0 0 10px rgba(255, 84, 112, 0.3); }
+
+/* ---- footer + policy page ---- */
+.app-footer { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 28px 0 24px; font: 0.72rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: #3f6483; }
+.app-footer a { color: var(--muted); text-decoration: none; }
+.app-footer a:hover, .app-footer a:focus-visible { color: var(--accent-bright); text-decoration: underline; }
+.policy-back { color: var(--text); text-decoration: none; font: 600 0.9rem var(--font-mono); letter-spacing: 0.1em; }
+.policy-body { padding: 24px; margin-top: 18px; line-height: 1.65; }
+.policy-body h1 { font-family: var(--font-display); font-size: 1.5rem; margin: 0 0 4px; }
+.policy-body h2 { font-size: 1rem; margin: 22px 0 6px; color: var(--accent-bright); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
+.policy-body a { color: var(--accent-bright); }
+.policy-body li { margin-bottom: 6px; }
+[hidden] { display: none !important; }
