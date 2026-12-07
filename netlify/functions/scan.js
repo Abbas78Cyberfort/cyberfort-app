@@ -5,6 +5,8 @@
 //  - strict timeout, body is never read, simple per-IP rate limit, no wildcard CORS
 import dns from "node:dns/promises";
 import net from "node:net";
+import http from "node:http";
+import https from "node:https";
 
 const MAX_REDIRECTS = 4;
 const TIMEOUT_MS = 6000;
@@ -57,10 +59,38 @@ export async function assertPublicTarget(url) {
   }
   if (net.isIP(host)) {
     if (isBlockedIp(host)) throw new Error("Address not allowed");
-    return;
+    return { address: host, family: net.isIP(host) };
   }
   const addrs = await dns.lookup(host, { all: true });
   if (!addrs.length || addrs.some((a) => isBlockedIp(a.address))) throw new Error("Address not allowed");
+  return { address: addrs[0].address, family: addrs[0].family };
+}
+
+// Connect to the IP we already validated (no second DNS lookup => no DNS rebinding).
+// Hostname stays in the URL so Host header, SNI and certificate checks still work.
+function requestPinned(url, pinned) {
+  return new Promise((resolve, reject) => {
+    const lib = url.protocol === "https:" ? https : http;
+    const req = lib.request(
+      url,
+      {
+        method: "GET",
+        timeout: TIMEOUT_MS,
+        headers: { "User-Agent": "Cyberfort-Scanner/1.2", Accept: "*/*" },
+        lookup: (_host, opts, cb) =>
+          opts && opts.all ? cb(null, [{ address: pinned.address, family: pinned.family }]) : cb(null, pinned.address, pinned.family),
+      },
+      (res) => {
+        const out = { status: res.statusCode, headers: new Headers() };
+        for (const [k, v] of Object.entries(res.headers)) out.headers.set(k, Array.isArray(v) ? v.join(", ") : String(v));
+        res.destroy(); // never read the body
+        resolve(out);
+      }
+    );
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", reject);
+    req.end();
+  });
 }
 
 function corsHeaders(event) {
@@ -100,33 +130,12 @@ const SECURITY_HEADERS = [
 async function fetchValidated(startUrl) {
   let current = startUrl;
   for (let i = 0; i <= MAX_REDIRECTS; i++) {
-    await assertPublicTarget(current);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    let response;
-    try {
-      response = await fetch(current.toString(), {
-        method: "GET",
-        redirect: "manual",
-        signal: controller.signal,
-        headers: { "User-Agent": "Cyberfort-Scanner/1.1" },
-      });
-    } finally {
-      clearTimeout(timer);
-    }
-    if (response.status >= 300 && response.status < 400 && response.headers.get("location")) {
-      try {
-        await response.body?.cancel();
-      } catch {
-        /* ignore */
-      }
-      current = new URL(response.headers.get("location"), current);
+    const pinned = await assertPublicTarget(current);
+    const response = await requestPinned(current, pinned);
+    const loc = response.headers.get("location");
+    if (response.status >= 300 && response.status < 400 && loc) {
+      current = new URL(loc, current);
       continue;
-    }
-    try {
-      await response.body?.cancel(); // never download the body
-    } catch {
-      /* ignore */
     }
     return { response, finalUrl: current };
   }
