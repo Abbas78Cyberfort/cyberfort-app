@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cyberfort IT — Security, Client, Business, Scanner & Academy</title>
+  <title>Cyberfort IT — Security, Client, Scanner & Academy</title>
+  <meta name="theme-color" content="#071124" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -27,15 +31,7 @@
     <header class="topbar">
       <div class="brand">
         <div id="brand-logo" class="brand-logo-box">
-      <img
-  id="custom-logo-img"
-  src="logo.png"
-  alt="Cyberfort IT Logo"
-  class="brand-logo-img"
-  style="display: none;"
-  onload="this.style.display='block'; this.nextElementSibling.style.display='none';"
-  onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"
-/>
+          <img id="custom-logo-img" src="logo.png" alt="Cyberfort IT Logo" class="brand-logo-img" />
           <div class="brand-fallback-shield" aria-hidden="true">
             <svg viewBox="0 0 64 64" class="shield-svg">
               <defs>
@@ -83,6 +79,7 @@
           <button type="button" class="lang-btn active" data-lang="sv">SV</button>
           <button type="button" class="lang-btn" data-lang="en">EN</button>
         </div>
+        <button type="button" id="admin-btn" class="admin-pill" aria-label="Admin sign-in">ADMIN</button>
         <button type="button" id="quick-client-btn" class="cta-pill">
           <span id="cta-label">BOKA RÅDGIVNING</span>
           <span aria-hidden="true">↗</span>
@@ -94,8 +91,6 @@
       <span>Trust</span>
       <span class="diamond">◆</span>
       <span id="trust-cyber">Cybersäkerhet</span>
-      <span class="diamond">◆</span>
-      <span>ISO/IEC 27001</span>
       <span class="diamond">◆</span>
       <span id="trust-region">Uppsala &amp; Stockholm</span>
     </div>
@@ -113,7 +108,7 @@
     <nav class="module-nav" aria-label="Modules">
       <button type="button" class="nav-btn active" data-module="security">Cyberfort Security</button>
       <button type="button" class="nav-btn" data-module="client">Cyberfort Client</button>
-      <button type="button" class="nav-btn" data-module="business">Cyberfort Business</button>
+      <button type="button" class="nav-btn" data-module="business" hidden>Cyberfort Business</button>
       <button type="button" class="nav-btn" data-module="scanner">Cyberfort Scanner</button>
       <button type="button" class="nav-btn" data-module="academy">Cyberfort Academy</button>
     </nav>
