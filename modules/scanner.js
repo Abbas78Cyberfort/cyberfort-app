@@ -111,11 +111,16 @@ export function renderScanner(container, lang = "sv") {
         .join("");
 
       output.innerHTML = `
+        <div class="score-ring-wrap card-box">
+          <svg class="score-ring ${scoreClass}" viewBox="0 0 120 120" role="img" aria-label="${t.scoreLabel} ${Number(data.score)} / 100">
+            <circle class="ring-bg" cx="60" cy="60" r="52" />
+            <circle class="ring-fg" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, Number(data.score)))} 100" transform="rotate(-90 60 60)" />
+            <text x="60" y="58" class="ring-num" text-anchor="middle">${Number(data.score)}</text>
+            <text x="60" y="76" class="ring-sub" text-anchor="middle">/ 100</text>
+          </svg>
+          <div class="ring-label">${t.scoreLabel}</div>
+        </div>
         <div class="scan-summary">
-          <div class="stat-card">
-            <span class="stat-label">${t.scoreLabel}</span>
-            <strong class="stat-value ${scoreClass}">${data.score} / 100</strong>
-          </div>
           <div class="stat-card">
             <span class="stat-label">${t.httpsLabel}</span>
             <strong class="stat-value ${data.isHttps ? "good" : "bad"}">
