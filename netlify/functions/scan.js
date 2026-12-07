@@ -1,7 +1,6 @@
 // Website security scan (passive): HTTPS/TLS, redirects, headers, cookies, security.txt.
-import { assertPublicTarget, isBlockedIp, followRedirects, requestPinned, reply, guard } from "../../lib/safenet.js";
-import { analyzeWeb } from "../../lib/web-analysis.js";
-```[cite: 23]
+import { assertPublicTarget, isBlockedIp, followRedirects, requestPinned, reply, guard } from "../lib/safenet.js";
+import { analyzeWeb } from "../lib/web-analysis.js";
 
 export { isBlockedIp, assertPublicTarget };
 
