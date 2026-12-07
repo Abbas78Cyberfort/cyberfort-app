@@ -73,6 +73,11 @@ function applyShellLanguage() {
   langButtons.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.lang === currentLang);
   });
+  const en = currentLang === "en";
+  document.getElementById("privacy-link").textContent = en ? "Privacy Policy" : "Integritetspolicy";
+  const del = document.getElementById("delete-link");
+  del.textContent = en ? "Delete my data" : "Radera mina uppgifter";
+  del.href = `mailto:info@cyberfortit.se?subject=${encodeURIComponent(en ? "Delete my data" : "Radera mina uppgifter")}`;
 }
 
 function renderActiveModule() {
