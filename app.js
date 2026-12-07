@@ -8,20 +8,20 @@ import { isAdminSession, signOut } from "./modules/auth.js";
 
 const shellCopy = {
   sv: {
-    cta: "BOKA RÅDGIVNING",
+    cta: "SKICKA ÄRENDE",
     trustCyber: "Cybersäkerhet",
-    trustRegion: "Uppsala & Stockholm",
-    kicker: "IT-TJÄNSTER • CYBERSÄKERHET • WEBBUTVECKLING",
-    heroHtml: 'IT-support, <span class="hl-cyan">cybersäkerhet</span> &amp; <span class="hl-cyan">webbutveckling.</span>',
-    heroSub: "På distans i hela Sverige – på plats i Uppsala & Stockholm.",
+    trustRegion: "Support",
+    kicker: "SKYDD • ÖVERVAKNING • KONTROLL",
+    heroHtml: 'Din digitala <span class="hl-cyan">säkerhet</span>, <span class="hl-cyan">under kontroll.</span>',
+    heroSub: "Skanna, skydda och få hjälp – direkt i appen.",
   },
   en: {
-    cta: "BOOK ADVISORY",
+    cta: "SUBMIT REQUEST",
     trustCyber: "Cybersecurity",
-    trustRegion: "Uppsala & Stockholm",
-    kicker: "IT SERVICES • CYBERSECURITY • WEB DEVELOPMENT",
-    heroHtml: 'IT support, <span class="hl-cyan">cybersecurity</span> &amp; <span class="hl-cyan">web development.</span>',
-    heroSub: "Remote across Sweden – on-site in Uppsala & Stockholm.",
+    trustRegion: "Support",
+    kicker: "PROTECT • MONITOR • CONTROL",
+    heroHtml: 'Your digital <span class="hl-cyan">security</span>, <span class="hl-cyan">under control.</span>',
+    heroSub: "Scan, protect and get help – right in the app.",
   },
 };
 
@@ -47,7 +47,6 @@ const heroPillEl = document.getElementById("hero-pill");
 const heroTitleEl = document.getElementById("hero-title");
 const heroSubEl = document.getElementById("hero-sub");
 const quickClientBtn = document.getElementById("quick-client-btn");
-const floatingHelpBtn = document.getElementById("floating-help-btn");
 const adminBtn = document.getElementById("admin-btn");
 
 function updateAdminUi() {
@@ -128,7 +127,6 @@ window.addEventListener("cf-auth", () => {
 });
 
 quickClientBtn.addEventListener("click", openClientModule);
-floatingHelpBtn.addEventListener("click", openClientModule);
 
 applyShellLanguage();
 updateAdminUi();
