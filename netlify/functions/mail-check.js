@@ -1,8 +1,9 @@
 // E-mail & DNS security check (passive DNS lookups only).
 import dns from "node:dns/promises";
 import net from "node:net";
-import { reply, guard } from "../lib/safenet.js";
-import { analyzeMail } from "../lib/mail-analysis.js";
+import { reply, guard } from "../../lib/safenet.js";
+import { analyzeMail } from "../../lib/mail-analysis.js";
+```[cite: 21]
 
 const DKIM_SELECTORS = ["default", "google", "selector1", "selector2", "k1", "k2", "s1", "s2", "mail", "dkim", "smtp", "mandrill"];
 const DOMAIN_RE = /^(?=.{3,253}$)([a-z0-9-]{1,63}\.)+[a-z]{2,63}$/i;
