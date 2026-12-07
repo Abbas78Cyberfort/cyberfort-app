@@ -1,6 +1,8 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from "../supabase-config.js";
+import { SUPABASE_URL, isSupabaseConfigured } from "../supabase-config.js";
+import { authHeaders, isAdminSession, randomId } from "./auth.js";
 
-const STORAGE_KEY = "cyberfort_client_tickets_v1";
+const COOLDOWN_MS = 30000;
+let lastSubmit = 0;
 
 const copy = {
   sv: {
@@ -30,12 +32,17 @@ const copy = {
     submitBtn: "Skicka förfrågan",
     submittingBtn: "Skickar...",
     clearBtn: "Rensa lokala testärenden",
-    submittedMsg: "Förfrågan sparad i molnet med ärende-ID:",
-    submittedLocalMsg: "Förfrågan sparad lokalt med ärende-ID:",
+    submittedMsg: "Tack! Din förfrågan är skickad. Referens:",
     emptyState: "Inga registrerade ärenden ännu. Skicka ett formulär ovan för att testa.",
     statusLabel: "Ärendestatus",
     deleteBtn: "Ta bort",
-    cloudError: "Kunde inte kommunicera med Supabase:",
+    cloudError: "Kunde inte skicka förfrågan just nu. Försök igen senare eller mejla info@cyberfortit.se.",
+    notConfigured: "Tjänsten är inte ansluten ännu. Mejla oss på info@cyberfortit.se.",
+    waitMsg: "Vänta en stund innan du skickar igen.",
+    privacy: "Vi använder dina uppgifter endast för att besvara din förfrågan.",
+    adminBadge: "Admin – full översikt",
+    customerBadge: "Skicka förfrågan",
+    adminOnlyList: "Inkomna ärenden visas endast för Cyberfort IT:s personal.",
     priorities: {
       high: "Hög",
       medium: "Medel",
@@ -46,18 +53,6 @@ const copy = {
       in_progress: "Under utredning",
       resolved: "Löst",
     },
-    seedTickets: [
-      {
-        id: "TCK-201",
-        name: "Maja Bergström",
-        email: "maja@nordic-atelier.se",
-        topic: "Fråga om HTTPS och säkerhetshuvuden",
-        priority: "medium",
-        status: "in_progress",
-        message: "Vi vill se över varför vår domän fick lägre poäng vid kontroll.",
-        created_at: "2026-12-06",
-      },
-    ],
   },
   en: {
     title: "Cyberfort Client",
@@ -86,12 +81,17 @@ const copy = {
     submitBtn: "Send Request",
     submittingBtn: "Sending...",
     clearBtn: "Reset local sample requests",
-    submittedMsg: "Request saved to cloud with ticket ID:",
-    submittedLocalMsg: "Request saved locally with ticket ID:",
+    submittedMsg: "Thank you! Your request was sent. Reference:",
     emptyState: "No requests submitted yet. Use the form above to create a test ticket.",
     statusLabel: "Request status",
     deleteBtn: "Delete",
-    cloudError: "Supabase connection issue:",
+    cloudError: "Could not send your request right now. Please try again later or email info@cyberfortit.se.",
+    notConfigured: "The service is not connected yet. Please email info@cyberfortit.se.",
+    waitMsg: "Please wait a moment before sending again.",
+    privacy: "We only use your details to answer your request.",
+    adminBadge: "Admin – full overview",
+    customerBadge: "Send a request",
+    adminOnlyList: "Incoming requests are visible to Cyberfort IT staff only.",
     priorities: {
       high: "High",
       medium: "Medium",
@@ -102,124 +102,68 @@ const copy = {
       in_progress: "In Progress",
       resolved: "Resolved",
     },
-    seedTickets: [
-      {
-        id: "TCK-201",
-        name: "Maja Bergstrom",
-        email: "maja@nordic-atelier.se",
-        topic: "Question on HTTPS and security headers",
-        priority: "medium",
-        status: "in_progress",
-        message: "We want to review why our domain scored lower on the initial check.",
-        created_at: "2026-12-06",
-      },
-    ],
   },
 };
 
-function sbHeaders() {
-  return {
-    apikey: SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-    "Content-Type": "application/json",
-    Prefer: "return=representation",
-  };
-}
-
 async function fetchCloudTickets() {
-  const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/tickets?select=*&order=created_at.desc`,
-    { headers: sbHeaders() }
-  );
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`${res.status} - ${errText}`);
-  }
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/tickets?select=*&order=created_at.desc`, {
+    headers: await authHeaders(),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
 
+// Customers (no login) can only INSERT. "return=minimal" because they cannot read rows back.
 async function insertCloudTicket(ticket) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/tickets`, {
     method: "POST",
-    headers: sbHeaders(),
+    headers: await authHeaders("return=minimal"),
     body: JSON.stringify(ticket),
   });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`${res.status} - ${errText}`);
-  }
-  const rows = await res.json();
-  return rows[0] || ticket;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 async function updateCloudTicketStatus(id, status) {
-  const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/tickets?id=eq.${encodeURIComponent(id)}`,
-    {
-      method: "PATCH",
-      headers: sbHeaders(),
-      body: JSON.stringify({ status }),
-    }
-  );
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`${res.status} - ${errText}`);
-  }
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/tickets?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: await authHeaders("return=minimal"),
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 async function deleteCloudTicket(id) {
-  const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/tickets?id=eq.${encodeURIComponent(id)}`,
-    {
-      method: "DELETE",
-      headers: sbHeaders(),
-    }
-  );
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`${res.status} - ${errText}`);
-  }
-}
-
-function loadLocalTickets(fallbackSeed) {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [...fallbackSeed];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [...fallbackSeed];
-  } catch {
-    return [...fallbackSeed];
-  }
-}
-
-function saveLocalTickets(tickets) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
-  } catch {
-    // Ignore storage errors
-  }
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/tickets?id=eq.${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: await authHeaders("return=minimal"),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 export function renderClient(container, lang = "sv") {
   const t = copy[lang] || copy.sv;
   const cloudEnabled = isSupabaseConfigured();
+  const admin = isAdminSession();
 
-  let tickets = cloudEnabled ? [] : loadLocalTickets(t.seedTickets);
+  let tickets = [];
   let noticeText = "";
   let errorText = "";
   let isSubmitting = false;
 
   async function initTickets() {
     if (!cloudEnabled) {
+      errorText = t.notConfigured;
       paint();
       return;
     }
-    try {
-      errorText = "";
-      tickets = await fetchCloudTickets();
-    } catch (err) {
-      errorText = `${t.cloudError} ${err.message}`;
-      tickets = [];
+    if (admin) {
+      try {
+        errorText = "";
+        tickets = await fetchCloudTickets();
+      } catch {
+        errorText = t.cloudError;
+        tickets = [];
+      }
     }
     paint();
   }
@@ -275,7 +219,7 @@ export function renderClient(container, lang = "sv") {
     container.innerHTML = `
       <div class="module-header-row">
         <h2>${t.title}</h2>
-        <span class="module-tag">${cloudEnabled ? t.cloudBadge : t.localBadge}</span>
+        <span class="module-tag">${admin ? t.adminBadge : t.customerBadge}</span>
       </div>
       <p class="muted">${t.desc}</p>
 
@@ -299,7 +243,7 @@ export function renderClient(container, lang = "sv") {
         </div>
       </div>
 
-      <div class="scan-summary">
+      ${admin ? `<div class="scan-summary">
         <div class="stat-card">
           <span class="stat-label">${t.statTotal}</span>
           <strong class="stat-value">${totalCount}</strong>
@@ -312,7 +256,7 @@ export function renderClient(container, lang = "sv") {
           <span class="stat-label">${t.statResolved}</span>
           <strong class="stat-value good">${resolvedCount}</strong>
         </div>
-      </div>
+      </div>` : ""}
 
       <div class="card-box">
         <h3 class="section-heading">${t.formTitle}</h3>
@@ -326,6 +270,7 @@ export function renderClient(container, lang = "sv") {
                 type="text"
                 id="client-name"
                 class="text-input"
+                maxlength="120"
                 placeholder="${t.namePlaceholder}"
                 required
               />
@@ -337,6 +282,7 @@ export function renderClient(container, lang = "sv") {
                 type="email"
                 id="client-email"
                 class="text-input"
+                maxlength="200"
                 placeholder="${t.emailPlaceholder}"
                 required
               />
@@ -348,6 +294,7 @@ export function renderClient(container, lang = "sv") {
                 type="text"
                 id="client-topic"
                 class="text-input"
+                maxlength="200"
                 placeholder="${t.topicPlaceholder}"
                 required
               />
@@ -368,26 +315,29 @@ export function renderClient(container, lang = "sv") {
             <textarea
               id="client-message"
               class="textarea-input"
+              maxlength="4000"
               rows="3"
               placeholder="${t.messagePlaceholder}"
               required
             ></textarea>
           </div>
 
+          <div class="hp-field" aria-hidden="true">
+            <label for="client-website">Website</label>
+            <input type="text" id="client-website" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <p class="muted small">${t.privacy}</p>
+
           <div class="form-actions">
-            <button type="submit" class="btn-primary" ${isSubmitting ? "disabled" : ""}>
+            <button type="submit" class="btn-primary" ${isSubmitting || !cloudEnabled ? "disabled" : ""}>
               ${isSubmitting ? t.submittingBtn : t.submitBtn}
             </button>
-            ${
-              !cloudEnabled
-                ? `<button type="button" id="reset-tickets-btn" class="btn-secondary">${t.clearBtn}</button>`
-                : ""
-            }
           </div>
         </form>
       </div>
 
-      <div class="orders-list">${ticketsHtml}</div>
+      ${admin ? `<div class="orders-list">${ticketsHtml}</div>` : `<p class="muted small">${t.adminOnlyList}</p>`}
     `;
 
     bindEvents();
@@ -395,7 +345,6 @@ export function renderClient(container, lang = "sv") {
 
   function bindEvents() {
     const form = container.querySelector("#client-ticket-form");
-    const resetBtn = container.querySelector("#reset-tickets-btn");
     const statusSelects = container.querySelectorAll(".ticket-status-select");
     const deleteBtns = container.querySelectorAll(".delete-ticket-btn");
 
@@ -410,8 +359,14 @@ export function renderClient(container, lang = "sv") {
       const message = container.querySelector("#client-message").value.trim();
 
       if (!name || !email || !topic || !message) return;
+      if (container.querySelector("#client-website").value) return; // honeypot (bots)
+      if (Date.now() - lastSubmit < COOLDOWN_MS) {
+        errorText = t.waitMsg;
+        paint();
+        return;
+      }
 
-      const ticketId = `TCK-${Math.floor(100 + Math.random() * 900)}`;
+      const ticketId = randomId("TCK");
       const today = new Date().toISOString().slice(0, 10);
 
       const newTicket = {
@@ -430,31 +385,17 @@ export function renderClient(container, lang = "sv") {
       paint();
 
       try {
-        if (cloudEnabled) {
-          await insertCloudTicket(newTicket);
-          tickets = await fetchCloudTickets();
-          noticeText = `${t.submittedMsg} ${ticketId}`;
-        } else {
-          tickets.unshift(newTicket);
-          saveLocalTickets(tickets);
-          noticeText = `${t.submittedLocalMsg} ${ticketId}`;
-        }
-      } catch (err) {
-        errorText = `${t.cloudError} ${err.message}`;
+        await insertCloudTicket(newTicket);
+        lastSubmit = Date.now();
+        if (admin) tickets = await fetchCloudTickets();
+        noticeText = `${t.submittedMsg} ${ticketId}`;
+      } catch {
+        errorText = t.cloudError;
       } finally {
         isSubmitting = false;
         paint();
       }
     });
-
-    if (resetBtn) {
-      resetBtn.addEventListener("click", () => {
-        tickets = [...t.seedTickets];
-        saveLocalTickets(tickets);
-        noticeText = "";
-        paint();
-      });
-    }
 
     statusSelects.forEach((select) => {
       select.addEventListener("change", async (e) => {
@@ -465,17 +406,11 @@ export function renderClient(container, lang = "sv") {
 
         try {
           errorText = "";
-          if (cloudEnabled) {
-            await updateCloudTicketStatus(id, nextStatus);
-            tickets = await fetchCloudTickets();
-          } else {
-            const target = tickets.find((item) => item.id === id);
-            if (target) target.status = nextStatus;
-            saveLocalTickets(tickets);
-          }
+          await updateCloudTicketStatus(id, nextStatus);
+          tickets = await fetchCloudTickets();
           paint();
-        } catch (err) {
-          errorText = `${t.cloudError} ${err.message}`;
+        } catch {
+          errorText = t.cloudError;
           paint();
         }
       });
@@ -489,16 +424,11 @@ export function renderClient(container, lang = "sv") {
 
         try {
           errorText = "";
-          if (cloudEnabled) {
-            await deleteCloudTicket(id);
-            tickets = await fetchCloudTickets();
-          } else {
-            tickets = tickets.filter((item) => item.id !== id);
-            saveLocalTickets(tickets);
-          }
+          await deleteCloudTicket(id);
+          tickets = await fetchCloudTickets();
           paint();
-        } catch (err) {
-          errorText = `${t.cloudError} ${err.message}`;
+        } catch {
+          errorText = t.cloudError;
           paint();
         }
       });
