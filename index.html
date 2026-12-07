@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="sv" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cyberfort Suite — پلتفرم یکپارچه امنیت سایبری</title>
+  <title>Cyberfort Suite — Security, Client, Business, Scanner & Academy</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,19 +12,26 @@
       <div class="brand">
         <span class="brand-badge">CF</span>
         <div>
-          <h1>Cyberfort Suite</h1>
-          <p class="subtitle">پلتفرم ماژولار امنیت، ارتباط با مشتری، مدیریت و آموزش</p>
+          <h1 id="app-title">Cyberfort Suite</h1>
+          <p id="app-subtitle" class="subtitle"></p>
         </div>
       </div>
-      <span class="status-pill">نسخه پایه v0.1</span>
+
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" data-lang="sv">SV</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <span id="version-pill" class="status-pill">v0.1</span>
+      </div>
     </header>
 
-    <nav class="module-nav" aria-label="بخش‌های اصلی">
-      <button class="nav-btn active" data-module="security">Cyberfort Security</button>
-      <button class="nav-btn" data-module="client">Cyberfort Client</button>
-      <button class="nav-btn" data-module="business">Cyberfort Business</button>
-      <button class="nav-btn" data-module="scanner">Cyberfort Scanner</button>
-      <button class="nav-btn" data-module="academy">Cyberfort Academy</button>
+    <nav class="module-nav" aria-label="Modules">
+      <button type="button" class="nav-btn active" data-module="security">Cyberfort Security</button>
+      <button type="button" class="nav-btn" data-module="client">Cyberfort Client</button>
+      <button type="button" class="nav-btn" data-module="business">Cyberfort Business</button>
+      <button type="button" class="nav-btn" data-module="scanner">Cyberfort Scanner</button>
+      <button type="button" class="nav-btn" data-module="academy">Cyberfort Academy</button>
     </nav>
 
     <main id="module-container" class="module-container"></main>
