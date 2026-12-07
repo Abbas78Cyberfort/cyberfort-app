@@ -1,0 +1,6 @@
+{
+  "appId": "se.cyberfortit.app",
+  "appName": "Cyberfort IT",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
