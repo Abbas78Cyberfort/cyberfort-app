@@ -39,6 +39,16 @@ const copy = {
   },
 };
 
+function getScanEndpoint(target) {
+  const encodedUrl = encodeURIComponent(target);
+  const isHostedOnNetlify =
+    window.location.hostname === "cyberfort-app.netlify.app" ||
+    window.location.hostname.endsWith(".netlify.app");
+
+  const baseUrl = isHostedOnNetlify ? "" : "https://cyberfort-app.netlify.app";
+  return `${baseUrl}/.netlify/functions/scan?url=${encodedUrl}`;
+}
+
 export function renderScanner(container, lang = "sv") {
   const t = copy[lang] || copy.sv;
 
@@ -83,7 +93,8 @@ export function renderScanner(container, lang = "sv") {
     output.innerHTML = "";
 
     try {
-      const res = await fetch(`/.netlify/functions/scan?url=${encodeURIComponent(target)}`);
+      const endpoint = getScanEndpoint(target);
+      const res = await fetch(endpoint);
       const data = await res.json();
 
       if (!res.ok || data.error) {
