@@ -3,17 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cyberfort Suite — Security, Client, Business, Scanner & Academy</title>
+  <title>Cyberfort IT — Security, Client, Business, Scanner & Academy</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="matrix-backdrop" aria-hidden="true"></div>
+
+  <div class="top-ticker">
+    <span>CYBERFORT IT</span>
+    <span class="dot"></span>
+    <span>FRAMTIDEN SÄKRAD</span>
+    <span class="dot"></span>
+    <span>UPPSALA / STOCKHOLM</span>
+  </div>
+
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-badge">CF</span>
-        <div>
-          <h1 id="app-title">Cyberfort Suite</h1>
-          <p id="app-subtitle" class="subtitle"></p>
+        <div id="brand-logo" class="brand-logo-box" aria-hidden="true">
+          <svg viewBox="0 0 48 48" class="shield-svg">
+            <path d="M24 4L40 10V23C40 33.4 33.2 41.8 24 45C14.8 41.8 8 33.4 8 23V10L24 4Z" fill="rgba(14,165,233,0.16)" stroke="#38bdf8" stroke-width="2.2"/>
+            <path d="M18 24L22 28L31 19" stroke="#7dd3fc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name-row">
+            <span class="brand-main">CYBERFORT</span>
+            <span class="brand-accent">IT</span>
+          </div>
+          <span class="brand-tagline">FUTURE SECURED</span>
         </div>
       </div>
 
@@ -22,9 +40,32 @@
           <button type="button" class="lang-btn active" data-lang="sv">SV</button>
           <button type="button" class="lang-btn" data-lang="en">EN</button>
         </div>
-        <span id="version-pill" class="status-pill">v0.1</span>
+        <button type="button" id="quick-client-btn" class="cta-pill">
+          <span id="cta-label">BOKA RÅDGIVNING</span>
+          <span aria-hidden="true">↗</span>
+        </button>
       </div>
     </header>
+
+    <div class="trust-strip">
+      <span>Trust</span>
+      <span class="diamond">◆</span>
+      <span id="trust-cyber">Cybersäkerhet</span>
+      <span class="diamond">◆</span>
+      <span>ISO/IEC 27001</span>
+      <span class="diamond">◆</span>
+      <span id="trust-region">Uppsala &amp; Stockholm</span>
+    </div>
+
+    <section class="hero-strip">
+      <div id="hero-pill" class="hero-kicker">IT-TJÄNSTER • CYBERSÄKERHET • WEBBUTVECKLING</div>
+      <h1 id="hero-title" class="hero-title">
+        IT-support, <span class="hl-cyan">cybersäkerhet</span> &amp; <span class="hl-cyan">webbutveckling.</span>
+      </h1>
+      <p id="hero-sub" class="hero-sub">
+        På distans i hela Sverige – på plats i Uppsala &amp; Stockholm.
+      </p>
+    </section>
 
     <nav class="module-nav" aria-label="Modules">
       <button type="button" class="nav-btn active" data-module="security">Cyberfort Security</button>
@@ -36,6 +77,12 @@
 
     <main id="module-container" class="module-container"></main>
   </div>
+
+  <button type="button" id="floating-help-btn" class="floating-chat-btn" aria-label="Client Support">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+    </svg>
+  </button>
 
   <script type="module" src="app.js"></script>
 </body>
