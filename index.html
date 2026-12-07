@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cyberfort IT — Security, Client, Business, Scanner & Academy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Orbitron:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -20,12 +26,49 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <div id="brand-logo" class="brand-logo-box" aria-hidden="true">
-          <svg viewBox="0 0 48 48" class="shield-svg">
-            <path d="M24 4L40 10V23C40 33.4 33.2 41.8 24 45C14.8 41.8 8 33.4 8 23V10L24 4Z" fill="rgba(14,165,233,0.16)" stroke="#38bdf8" stroke-width="2.2"/>
-            <path d="M18 24L22 28L31 19" stroke="#7dd3fc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-          </svg>
+        <div id="brand-logo" class="brand-logo-box">
+          <img
+            id="custom-logo-img"
+            src="logo.png"
+            alt="Cyberfort IT Logo"
+            class="brand-logo-img"
+            style="display: none;"
+            onload="this.style.display='block'; this.nextElementSibling.style.display='none';"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"
+          />
+          <div class="brand-fallback-shield" aria-hidden="true">
+            <svg viewBox="0 0 64 64" class="shield-svg">
+              <defs>
+                <linearGradient id="cfShieldGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#38bdf8" />
+                  <stop offset="55%" stop-color="#0284c7" />
+                  <stop offset="100%" stop-color="#0f172a" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M32 5L54 13.5V30.5C54 44.6 44.6 55.8 32 60C19.4 55.8 10 44.6 10 30.5V13.5L32 5Z"
+                fill="rgba(7, 17, 36, 0.92)"
+                stroke="url(#cfShieldGrad)"
+                stroke-width="3"
+              />
+              <path
+                d="M32 12L47 18V30.2C47 40.8 40.5 49.4 32 53C23.5 49.4 17 40.8 17 30.2V18L32 12Z"
+                fill="rgba(14, 165, 233, 0.12)"
+                stroke="rgba(125, 211, 252, 0.45)"
+                stroke-width="1.2"
+              />
+              <path
+                d="M24 32L29.5 37.5L41 25.5"
+                stroke="#7dd3fc"
+                stroke-width="3.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                fill="none"
+              />
+            </svg>
+          </div>
         </div>
+
         <div class="brand-text">
           <div class="brand-name-row">
             <span class="brand-main">CYBERFORT</span>
