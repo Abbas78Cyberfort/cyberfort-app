@@ -204,3 +204,132 @@ body {
   font-size: 0.92rem;
   margin: 4px 0 0;
 }
+/* --- Scanner & Form Components --- */
+.scanner-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.text-input {
+  flex: 1 1 260px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 11px 14px;
+  font-size: 0.94rem;
+  outline: none;
+}
+
+.text-input:focus {
+  border-color: var(--accent-bright);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #04101c;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 11px 18px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.scan-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.stat-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.stat-value {
+  font-size: 1.05rem;
+}
+
+.stat-value.good { color: #4ade80; }
+.stat-value.warn { color: #facc15; }
+.stat-value.bad  { color: #f87171; }
+
+.table-wrap {
+  overflow-x: auto;
+  padding: 0;
+}
+
+.scan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.scan-table th,
+.scan-table td {
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.scan-table tr:last-child td {
+  border-bottom: none;
+}
+
+.header-val {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 3px;
+  word-break: break-all;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.badge-ok {
+  background: rgba(74, 222, 128, 0.14);
+  color: #4ade80;
+}
+
+.badge-miss {
+  background: rgba(248, 113, 113, 0.14);
+  color: #f87171;
+}
+
+.alert-box {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+}
+
+.alert-box.error {
+  background: rgba(248, 113, 113, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+}
