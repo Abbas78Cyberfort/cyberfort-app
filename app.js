@@ -4,6 +4,17 @@ import { renderBusiness } from "./modules/business.js";
 import { renderScanner } from "./modules/scanner.js";
 import { renderAcademy } from "./modules/academy.js";
 
+const shellCopy = {
+  sv: {
+    subtitle: "Modulär plattform för säkerhet, kundkontakt, verksamhet, skanning och utbildning",
+    version: "v0.1 Grund",
+  },
+  en: {
+    subtitle: "Modular platform for security, client support, business operations, scanning, and training",
+    version: "v0.1 Base",
+  },
+};
+
 const modules = {
   security: renderSecurity,
   client: renderClient,
@@ -12,24 +23,52 @@ const modules = {
   academy: renderAcademy,
 };
 
+let currentLang = localStorage.getItem("cyberfort_lang") || "sv";
+let currentModule = "security";
+
 const container = document.getElementById("module-container");
-const buttons = document.querySelectorAll(".nav-btn");
+const navButtons = document.querySelectorAll(".nav-btn");
+const langButtons = document.querySelectorAll(".lang-btn");
+const subtitleEl = document.getElementById("app-subtitle");
+const versionEl = document.getElementById("version-pill");
 
-function loadModule(moduleKey) {
-  const renderer = modules[moduleKey] || renderSecurity;
-  container.innerHTML = "";
-  renderer(container);
+function applyShellLanguage() {
+  const copy = shellCopy[currentLang] || shellCopy.sv;
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = "ltr";
+  subtitleEl.textContent = copy.subtitle;
+  versionEl.textContent = copy.version;
 
-  buttons.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.module === moduleKey);
+  langButtons.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.lang === currentLang);
   });
 }
 
-buttons.forEach((btn) => {
+function renderActiveModule() {
+  const renderer = modules[currentModule] || renderSecurity;
+  container.innerHTML = "";
+  renderer(container, currentLang);
+
+  navButtons.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.module === currentModule);
+  });
+}
+
+navButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
-    loadModule(btn.dataset.module);
+    currentModule = btn.dataset.module;
+    renderActiveModule();
   });
 });
 
-// بارگذاری بخش اول در شروع برنامه
-loadModule("security");
+langButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    currentLang = btn.dataset.lang;
+    localStorage.setItem("cyberfort_lang", currentLang);
+    applyShellLanguage();
+    renderActiveModule();
+  });
+});
+
+applyShellLanguage();
+renderActiveModule();
