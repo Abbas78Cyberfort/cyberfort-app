@@ -144,3 +144,35 @@ logoImg.addEventListener("error", hideLogo);
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
+
+// Matrix rain (same idea as cyberfortit.se) – low opacity, paused when tab hidden / reduced motion
+(function matrixRain() {
+  const canvas = document.getElementById("matrix-canvas");
+  if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const ctx = canvas.getContext("2d");
+  const chars = "01ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%";
+  const size = 14;
+  let cols = [];
+  function resize() {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    cols = Array.from({ length: Math.ceil(innerWidth / size) }, () => Math.random() * -50);
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  let last = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (document.hidden || t - last < 70) return;
+    last = t;
+    ctx.fillStyle = "rgba(2, 6, 16, 0.14)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = `${size - 2}px "DM Mono", monospace`;
+    ctx.fillStyle = "#00ff55";
+    cols.forEach((y, i) => {
+      ctx.fillText(chars[(Math.random() * chars.length) | 0], i * size, y * size);
+      cols[i] = y * size > canvas.height && Math.random() > 0.975 ? 0 : y + 1;
+    });
+  }
+  requestAnimationFrame(frame);
+})();
