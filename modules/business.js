@@ -1,6 +1,5 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from "../supabase-config.js";
-
-const STORAGE_KEY = "cyberfort_business_orders_v1";
+import { SUPABASE_URL, isSupabaseConfigured } from "../supabase-config.js";
+import { authHeaders, isAdminSession, randomId } from "./auth.js";
 
 const copy = {
   sv: {
@@ -28,7 +27,11 @@ const copy = {
     emptyState: "Inga beställningar registrerade ännu. Lägg till en ovan för att testa.",
     statusLabel: "Status",
     deleteBtn: "Ta bort",
-    cloudError: "Kunde inte kommunicera med Supabase:",
+    cloudError: "Åtgärden misslyckades. Kontrollera inloggning och försök igen.",
+    lockedTitle: "Endast för Cyberfort IT:s personal",
+    lockedDesc: "Beställningar hanteras internt. Är du kund? Använd Cyberfort Client för att skicka en förfrågan.",
+    lockedBtn: "Admin-inloggning",
+    notConfigured: "Databasen är inte ansluten.",
     priorities: {
       high: "Hög",
       medium: "Medel",
@@ -39,17 +42,6 @@ const copy = {
       in_progress: "Pågående",
       completed: "Slutförd",
     },
-    seedOrders: [
-      {
-        id: "ORD-101",
-        client: "Svea Tandvård Uppsala",
-        service: "Webbplatsrevision & säkerhetshuvuden",
-        priority: "high",
-        status: "in_progress",
-        notes: "Kontroll av CSP, HSTS och formulärsäkerhet före lansering.",
-        created_at: new Date().toISOString(),
-      },
-    ],
   },
   en: {
     title: "Cyberfort Business",
@@ -76,7 +68,11 @@ const copy = {
     emptyState: "No orders yet. Add one above to test the workflow.",
     statusLabel: "Status",
     deleteBtn: "Delete",
-    cloudError: "Supabase connection issue:",
+    cloudError: "The action failed. Check your sign-in and try again.",
+    lockedTitle: "Cyberfort IT staff only",
+    lockedDesc: "Orders are handled internally. Are you a customer? Use Cyberfort Client to send a request.",
+    lockedBtn: "Admin sign-in",
+    notConfigured: "The database is not connected.",
     priorities: {
       high: "High",
       medium: "Medium",
@@ -87,122 +83,77 @@ const copy = {
       in_progress: "In Progress",
       completed: "Completed",
     },
-    seedOrders: [
-      {
-        id: "ORD-101",
-        client: "Svea Dental Uppsala",
-        service: "Website Audit & Security Headers",
-        priority: "high",
-        status: "in_progress",
-        notes: "Review CSP, HSTS, and form protection ahead of release.",
-        created_at: new Date().toISOString(),
-      },
-    ],
   },
 };
 
-function sbHeaders() {
-  return {
-    apikey: SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-    "Content-Type": "application/json",
-    Prefer: "return=representation",
-  };
-}
-
 async function fetchCloudOrders() {
-  const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/orders?select=*&order=created_at.desc`,
-    { headers: sbHeaders() }
-  );
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`${res.status} - ${errText}`);
-  }
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/orders?select=*&order=created_at.desc`, {
+    headers: await authHeaders(),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
 
 async function insertCloudOrder(order) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/orders`, {
     method: "POST",
-    headers: sbHeaders(),
+    headers: await authHeaders("return=minimal"),
     body: JSON.stringify(order),
   });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`${res.status} - ${errText}`);
-  }
-  const rows = await res.json();
-  return rows[0] || order;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 async function updateCloudOrderStatus(id, status) {
-  const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/orders?id=eq.${encodeURIComponent(id)}`,
-    {
-      method: "PATCH",
-      headers: sbHeaders(),
-      body: JSON.stringify({ status }),
-    }
-  );
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`${res.status} - ${errText}`);
-  }
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: await authHeaders("return=minimal"),
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 async function deleteCloudOrder(id) {
-  const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/orders?id=eq.${encodeURIComponent(id)}`,
-    {
-      method: "DELETE",
-      headers: sbHeaders(),
-    }
-  );
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`${res.status} - ${errText}`);
-  }
-}
-
-function loadLocalOrders(fallbackSeed) {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [...fallbackSeed];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [...fallbackSeed];
-  } catch {
-    return [...fallbackSeed];
-  }
-}
-
-function saveLocalOrders(orders) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
-  } catch {
-    // Ignore storage errors
-  }
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: await authHeaders("return=minimal"),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 export function renderBusiness(container, lang = "sv") {
   const t = copy[lang] || copy.sv;
   const cloudEnabled = isSupabaseConfigured();
 
-  let orders = cloudEnabled ? [] : loadLocalOrders(t.seedOrders);
+  if (!isAdminSession()) {
+    container.innerHTML = `
+      <div class="module-header-row"><h2>${t.title}</h2><span class="module-tag">${t.lockedTitle}</span></div>
+      <div class="card-box locked-box">
+        <h3 class="section-heading">${t.lockedTitle}</h3>
+        <p class="muted">${t.lockedDesc}</p>
+        <div class="form-actions"><button type="button" id="goto-admin" class="btn-primary">${t.lockedBtn}</button></div>
+      </div>`;
+    container.querySelector("#goto-admin").addEventListener("click", () =>
+      window.dispatchEvent(new CustomEvent("cf-open-module", { detail: "admin" }))
+    );
+    return;
+  }
+
+  let orders = [];
   let noticeText = "";
   let errorText = "";
   let isSubmitting = false;
 
   async function initOrders() {
     if (!cloudEnabled) {
+      errorText = t.notConfigured;
       paint();
       return;
     }
     try {
       errorText = "";
       orders = await fetchCloudOrders();
-    } catch (err) {
-      errorText = `${t.cloudError} ${err.message}`;
+    } catch {
+      errorText = t.cloudError;
       orders = [];
     }
     paint();
@@ -261,7 +212,7 @@ export function renderBusiness(container, lang = "sv") {
     container.innerHTML = `
       <div class="module-header-row">
         <h2>${t.title}</h2>
-        <span class="module-tag">${cloudEnabled ? t.cloudBadge : t.localBadge}</span>
+        <span class="module-tag">${t.cloudBadge}</span>
       </div>
       <p class="muted">${t.desc}</p>
 
@@ -334,11 +285,6 @@ export function renderBusiness(container, lang = "sv") {
             <button type="submit" class="btn-primary" ${isSubmitting ? "disabled" : ""}>
               ${isSubmitting ? t.submittingBtn : t.submitBtn}
             </button>
-            ${
-              !cloudEnabled
-                ? `<button type="button" id="reset-orders-btn" class="btn-secondary">${t.clearBtn}</button>`
-                : ""
-            }
           </div>
         </form>
       </div>
@@ -351,7 +297,6 @@ export function renderBusiness(container, lang = "sv") {
 
   function bindEvents() {
     const form = container.querySelector("#business-order-form");
-    const resetBtn = container.querySelector("#reset-orders-btn");
     const statusSelects = container.querySelectorAll(".order-status-select");
     const deleteBtns = container.querySelectorAll(".delete-order-btn");
 
@@ -366,7 +311,7 @@ export function renderBusiness(container, lang = "sv") {
 
       if (!client || !service) return;
 
-      const orderId = `ORD-${Math.floor(100 + Math.random() * 900)}`;
+      const orderId = randomId("ORD");
 
       const newOrder = {
         id: orderId,
@@ -383,31 +328,16 @@ export function renderBusiness(container, lang = "sv") {
       paint();
 
       try {
-        if (cloudEnabled) {
-          await insertCloudOrder(newOrder);
-          orders = await fetchCloudOrders();
-          noticeText = `${t.addedMsg} ${orderId}`;
-        } else {
-          orders.unshift(newOrder);
-          saveLocalOrders(orders);
-          noticeText = `${t.addedLocalMsg} ${orderId}`;
-        }
-      } catch (err) {
-        errorText = `${t.cloudError} ${err.message}`;
+        await insertCloudOrder(newOrder);
+        orders = await fetchCloudOrders();
+        noticeText = `${t.addedMsg} ${orderId}`;
+      } catch {
+        errorText = t.cloudError;
       } finally {
         isSubmitting = false;
         paint();
       }
     });
-
-    if (resetBtn) {
-      resetBtn.addEventListener("click", () => {
-        orders = [...t.seedOrders];
-        saveLocalOrders(orders);
-        noticeText = "";
-        paint();
-      });
-    }
 
     statusSelects.forEach((select) => {
       select.addEventListener("change", async (e) => {
@@ -418,17 +348,11 @@ export function renderBusiness(container, lang = "sv") {
 
         try {
           errorText = "";
-          if (cloudEnabled) {
-            await updateCloudOrderStatus(id, nextStatus);
-            orders = await fetchCloudOrders();
-          } else {
-            const target = orders.find((item) => item.id === id);
-            if (target) target.status = nextStatus;
-            saveLocalOrders(orders);
-          }
+          await updateCloudOrderStatus(id, nextStatus);
+          orders = await fetchCloudOrders();
           paint();
-        } catch (err) {
-          errorText = `${t.cloudError} ${err.message}`;
+        } catch {
+          errorText = t.cloudError;
           paint();
         }
       });
@@ -442,16 +366,11 @@ export function renderBusiness(container, lang = "sv") {
 
         try {
           errorText = "";
-          if (cloudEnabled) {
-            await deleteCloudOrder(id);
-            orders = await fetchCloudOrders();
-          } else {
-            orders = orders.filter((item) => item.id !== id);
-            saveLocalOrders(orders);
-          }
+          await deleteCloudOrder(id);
+          orders = await fetchCloudOrders();
           paint();
-        } catch (err) {
-          errorText = `${t.cloudError} ${err.message}`;
+        } catch {
+          errorText = t.cloudError;
           paint();
         }
       });
