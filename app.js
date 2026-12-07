@@ -3,6 +3,8 @@ import { renderClient } from "./modules/client.js";
 import { renderBusiness } from "./modules/business.js";
 import { renderScanner } from "./modules/scanner.js";
 import { renderAcademy } from "./modules/academy.js";
+import { renderAdmin } from "./modules/admin.js";
+import { isAdminSession, signOut } from "./modules/auth.js";
 
 const shellCopy = {
   sv: {
@@ -29,6 +31,7 @@ const modules = {
   business: renderBusiness,
   scanner: renderScanner,
   academy: renderAcademy,
+  admin: renderAdmin,
 };
 
 let currentLang = localStorage.getItem("cyberfort_lang") || "sv";
@@ -45,6 +48,16 @@ const heroTitleEl = document.getElementById("hero-title");
 const heroSubEl = document.getElementById("hero-sub");
 const quickClientBtn = document.getElementById("quick-client-btn");
 const floatingHelpBtn = document.getElementById("floating-help-btn");
+const adminBtn = document.getElementById("admin-btn");
+
+function updateAdminUi() {
+  const on = isAdminSession();
+  adminBtn.textContent = on ? "ADMIN ✓" : "ADMIN";
+  adminBtn.classList.toggle("is-on", on);
+  adminBtn.setAttribute("aria-label", on ? "Admin (signed in)" : "Admin sign-in");
+  // Business is a management panel: only shown once an admin is signed in.
+  document.querySelector('.nav-btn[data-module="business"]').hidden = !on;
+}
 
 function applyShellLanguage() {
   const copy = shellCopy[currentLang] || shellCopy.sv;
@@ -95,8 +108,41 @@ langButtons.forEach((btn) => {
   });
 });
 
+adminBtn.addEventListener("click", () => {
+  currentModule = "admin";
+  renderActiveModule();
+});
+
+window.addEventListener("cf-open-module", (e) => {
+  if (modules[e.detail]) {
+    currentModule = e.detail;
+    renderActiveModule();
+  }
+});
+
+window.addEventListener("cf-auth", () => {
+  updateAdminUi();
+  // after login go to the business dashboard, after logout leave admin-only views
+  currentModule = isAdminSession() ? "business" : currentModule === "business" || currentModule === "admin" ? "security" : currentModule;
+  renderActiveModule();
+});
+
 quickClientBtn.addEventListener("click", openClientModule);
 floatingHelpBtn.addEventListener("click", openClientModule);
 
 applyShellLanguage();
+updateAdminUi();
 renderActiveModule();
+
+// CSP-safe logo handling (replaces inline onload/onerror)
+const logoImg = document.getElementById("custom-logo-img");
+const logoFallback = document.querySelector(".brand-fallback-shield");
+function showLogo() { logoImg.classList.add("is-loaded"); logoFallback.classList.add("is-hidden"); }
+function hideLogo() { logoImg.classList.remove("is-loaded"); logoFallback.classList.remove("is-hidden"); }
+if (logoImg.complete && logoImg.naturalWidth > 0) showLogo();
+logoImg.addEventListener("load", showLogo);
+logoImg.addEventListener("error", hideLogo);
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
