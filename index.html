@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyberfort Suite — پلتفرم یکپارچه امنیت سایبری</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">CF</span>
+        <div>
+          <h1>Cyberfort Suite</h1>
+          <p class="subtitle">پلتفرم ماژولار امنیت، ارتباط با مشتری، مدیریت و آموزش</p>
+        </div>
+      </div>
+      <span class="status-pill">نسخه پایه v0.1</span>
+    </header>
+
+    <nav class="module-nav" aria-label="بخش‌های اصلی">
+      <button class="nav-btn active" data-module="security">Cyberfort Security</button>
+      <button class="nav-btn" data-module="client">Cyberfort Client</button>
+      <button class="nav-btn" data-module="business">Cyberfort Business</button>
+      <button class="nav-btn" data-module="scanner">Cyberfort Scanner</button>
+      <button class="nav-btn" data-module="academy">Cyberfort Academy</button>
+    </nav>
+
+    <main id="module-container" class="module-container"></main>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
