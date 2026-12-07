@@ -1,5 +1,6 @@
 import { SUPABASE_URL, isSupabaseConfigured } from "../supabase-config.js";
 import { authHeaders, isAdminSession, randomId } from "./auth.js";
+import { takeClientPrefill } from "./state.js";
 
 const COOLDOWN_MS = 30000;
 let lastSubmit = 0;
@@ -337,6 +338,15 @@ export function renderClient(container, lang = "sv") {
     `;
 
     bindEvents();
+
+    const pf = takeClientPrefill();
+    if (pf) {
+      const set = (id, v) => { const el = container.querySelector(id); if (el && v) el.value = v; };
+      set("#client-topic", pf.topic);
+      set("#client-message", pf.message);
+      set("#client-priority", pf.priority);
+      container.querySelector("#client-name")?.focus();
+    }
   }
 
   function bindEvents() {
