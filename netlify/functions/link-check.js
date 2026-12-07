@@ -1,6 +1,6 @@
 // Link safety heuristics + redirect chain (no page content is downloaded or executed).
-import { followRedirects, reply, guard } from "../lib/safenet.js";
-import { analyzeLink } from "../lib/link-analysis.js";
+import { followRedirects, reply, guard } from "../../lib/safenet.js";
+import { analyzeLink } from "../../lib/link-analysis.js";
 
 export async function handler(event) {
   const stop = guard(event, "link", 12);
