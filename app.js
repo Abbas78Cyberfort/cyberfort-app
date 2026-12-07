@@ -1,14 +1,15 @@
-import { renderSecurity } from "./modules/security.js";
+import { renderDashboard } from "./modules/dashboard.js";
+import { renderScan } from "./modules/scan.js";
 import { renderClient } from "./modules/client.js";
 import { renderBusiness } from "./modules/business.js";
-import { renderScanner } from "./modules/scanner.js";
 import { renderAcademy } from "./modules/academy.js";
 import { renderAdmin } from "./modules/admin.js";
 import { isAdminSession, signOut } from "./modules/auth.js";
 
 const shellCopy = {
   sv: {
-    cta: "SKICKA ÄRENDE",
+    nav: { dashboard: "Översikt", scan: "Skanna", academy: "Lär dig", client: "Hjälp", business: "Business" },
+    cta: "FÅ HJÄLP",
     trustCyber: "Cybersäkerhet",
     trustRegion: "Support",
     kicker: "SKYDD • ÖVERVAKNING • KONTROLL",
@@ -16,7 +17,8 @@ const shellCopy = {
     heroSub: "Skanna, skydda och få hjälp – direkt i appen.",
   },
   en: {
-    cta: "SUBMIT REQUEST",
+    nav: { dashboard: "Overview", scan: "Scan", academy: "Learn", client: "Help", business: "Business" },
+    cta: "GET HELP",
     trustCyber: "Cybersecurity",
     trustRegion: "Support",
     kicker: "PROTECT • MONITOR • CONTROL",
@@ -26,16 +28,16 @@ const shellCopy = {
 };
 
 const modules = {
-  security: renderSecurity,
+  dashboard: renderDashboard,
+  scan: renderScan,
+  academy: renderAcademy,
   client: renderClient,
   business: renderBusiness,
-  scanner: renderScanner,
-  academy: renderAcademy,
   admin: renderAdmin,
 };
 
 let currentLang = localStorage.getItem("cyberfort_lang") || "sv";
-let currentModule = "security";
+let currentModule = "dashboard";
 
 const container = document.getElementById("module-container");
 const navButtons = document.querySelectorAll(".nav-btn");
@@ -64,6 +66,7 @@ function applyShellLanguage() {
   document.documentElement.dir = "ltr";
 
   ctaLabelEl.textContent = copy.cta;
+  navButtons.forEach((b) => { b.textContent = copy.nav[b.dataset.module] || b.textContent; });
   trustCyberEl.textContent = copy.trustCyber;
   trustRegionEl.textContent = copy.trustRegion;
   heroPillEl.textContent = copy.kicker;
@@ -81,7 +84,7 @@ function applyShellLanguage() {
 }
 
 function renderActiveModule() {
-  const renderer = modules[currentModule] || renderSecurity;
+  const renderer = modules[currentModule] || renderDashboard;
   container.innerHTML = "";
   renderer(container, currentLang);
 
@@ -121,13 +124,14 @@ window.addEventListener("cf-open-module", (e) => {
   if (modules[e.detail]) {
     currentModule = e.detail;
     renderActiveModule();
+    container.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 });
 
 window.addEventListener("cf-auth", () => {
   updateAdminUi();
   // after login go to the business dashboard, after logout leave admin-only views
-  currentModule = isAdminSession() ? "business" : currentModule === "business" || currentModule === "admin" ? "security" : currentModule;
+  currentModule = isAdminSession() ? "business" : currentModule === "business" || currentModule === "admin" ? "dashboard" : currentModule;
   renderActiveModule();
 });
 
