@@ -149,7 +149,7 @@ export function renderSecurity(container, lang = "sv") {
           <button type="button" id="reset-security-btn" class="btn-secondary">${t.resetBtn}</button>
         </div>
         <div class="progress-track" aria-hidden="true">
-          <div class="progress-fill" style="width: ${pct}%;"></div>
+          <div class="progress-fill" data-pct="${pct}"></div>
         </div>
       </div>
 
@@ -181,6 +181,8 @@ export function renderSecurity(container, lang = "sv") {
   }
 
   function bindEvents() {
+    const fill = container.querySelector(".progress-fill");
+    if (fill) fill.style.width = `${Number(fill.dataset.pct) || 0}%`; // CSSOM is CSP-safe
     container.querySelectorAll(".security-check-input").forEach((input) => {
       input.addEventListener("change", (e) => {
         const id = e.target.value;
