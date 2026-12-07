@@ -1,17 +1,17 @@
 :root {
-  --bg: #040812;
+  --bg: #020610;
   --surface: rgba(9, 17, 33, 0.93);
   --surface-elevated: rgba(15, 27, 50, 0.95);
   --text: #f8fafc;
   --muted: #94a3b8;
-  --accent: #0ea5e9;
-  --accent-bright: #38bdf8;
+  --accent: #2db4ff;
+  --accent-bright: #2db4ff;
   --accent-glow: rgba(14, 165, 233, 0.38);
   --accent-soft: rgba(14, 165, 233, 0.14);
   --border: rgba(56, 189, 248, 0.2);
   --font-display: "Orbitron", "Space Grotesk", sans-serif;
   --font-body: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: "DM Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius-lg: 16px;
   --radius-md: 12px;
   --radius-sm: 8px;
@@ -52,20 +52,20 @@ body {
 }
 
 .top-ticker {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 7px 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 7px 0;
   font-family: var(--font-mono);
   font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: #cbd5e1;
-  background: rgba(5, 11, 24, 0.96);
-  border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+  letter-spacing: 0.14em;
+  color: #9fb1c2;
+  background: rgba(2, 8, 18, 0.96);
+  border-bottom: 1px solid rgba(45, 180, 255, 0.22);
 }
+.ticker-track { display: inline-flex; animation: cf-marquee 40s linear infinite; }
+.ticker-track span { padding-right: 28px; }
+.ticker-track span::after { content: "◆"; padding-left: 28px; color: #3f6483; }
+@keyframes cf-marquee { to { transform: translateX(-50%); } }
 
 .top-ticker .dot {
   width: 6px;
@@ -972,3 +972,33 @@ body::after {
 @keyframes cf-pulse { 0%,100% { opacity: .45 } 50% { opacity: 1 } }
 .top-ticker .dot { animation: cf-pulse 2s ease-in-out infinite; }
 @media (max-width: 560px) { .field-group .text-input, .field-group .select-input { height: 44px; } }
+
+/* ---- matrix canvas ---- */
+.matrix-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.16; }
+.matrix-backdrop { z-index: 0; }
+
+/* ---- hero: blinking terminal cursor ---- */
+.hero-kicker::after { content: "▌"; margin-left: 6px; animation: cf-blink 1s steps(1) infinite; }
+@keyframes cf-blink { 50% { opacity: 0; } }
+.hero-title .hl-cyan { text-shadow: 0 0 18px rgba(45, 180, 255, 0.7); }
+
+/* ---- scan line sweeping over cards on hover ---- */
+.card-box:hover { border-color: rgba(45, 180, 255, 0.55); box-shadow: 0 0 28px rgba(45, 180, 255, 0.16); }
+.nav-btn:hover { border-color: var(--accent-bright); color: #fff; }
+
+/* ---- score ring ---- */
+.score-ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 14px 0; padding: 18px; }
+.score-ring { width: 170px; height: 170px; filter: drop-shadow(0 0 12px rgba(45, 180, 255, 0.45)); }
+.ring-bg { fill: none; stroke: rgba(45, 180, 255, 0.14); stroke-width: 8; }
+.ring-fg { fill: none; stroke: var(--accent-bright); stroke-width: 8; stroke-linecap: round; animation: cf-ring 1.2s ease-out; }
+.score-ring.good .ring-fg { stroke: #22e58a; }
+.score-ring.warn .ring-fg { stroke: #fbbf24; }
+.score-ring.bad .ring-fg { stroke: #ff5470; }
+.ring-num { fill: #eef7ff; font: 700 30px var(--font-display); }
+.ring-sub { fill: #9fb1c2; font: 11px var(--font-mono); }
+.ring-label { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.72rem; color: var(--muted); }
+@keyframes cf-ring { from { stroke-dasharray: 0 100; } }
+
+/* ---- status badges glow ---- */
+.badge-ok { box-shadow: 0 0 10px rgba(34, 229, 138, 0.35); }
+.badge-miss { box-shadow: 0 0 10px rgba(255, 84, 112, 0.3); }
