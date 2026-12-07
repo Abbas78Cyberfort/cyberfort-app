@@ -1,7 +1,7 @@
 // Minimal offline shell. API calls (Supabase, /.netlify/functions) are NEVER cached.
-const CACHE = "cyberfort-shell-v5";
+const CACHE = "cyberfort-shell-v7";
 const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/supabase-config.js", "/logo.png", "/manifest.webmanifest", "/privacy.html", "/privacy.js",
-  "/modules/security.js", "/modules/client.js", "/modules/business.js", "/modules/scanner.js", "/modules/academy.js", "/modules/admin.js", "/modules/auth.js"];
+  "/modules/security.js", "/modules/client.js", "/modules/business.js", "/modules/academy.js", "/modules/admin.js", "/modules/auth.js", "/modules/state.js", "/modules/findings-ui.js", "/modules/dashboard.js", "/modules/scan.js", "/modules/scan-web.js", "/modules/scan-mail.js", "/modules/scan-password.js", "/modules/scan-link.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
