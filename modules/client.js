@@ -236,10 +236,6 @@ export function renderClient(container, lang = "sv") {
             <span class="stat-label">${t.webLabel}</span>
             <a href="https://cyberfortit.se" target="_blank" rel="noopener noreferrer" class="contact-link">cyberfortit.se</a>
           </div>
-          <div class="contact-item">
-            <span class="stat-label">${t.coverageLabel}</span>
-            <strong class="contact-text">${t.coverageValue}</strong>
-          </div>
         </div>
       </div>
 
