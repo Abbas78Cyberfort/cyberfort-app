@@ -49,6 +49,26 @@ function getScanEndpoint(target) {
   return `${baseUrl}/.netlify/functions/scan?url=${encodedUrl}`;
 }
 
+async function fetchScanData(endpoint) {
+  const capHttp = window.Capacitor?.Plugins?.CapacitorHttp;
+  const isNative = Boolean(window.Capacitor?.isNativePlatform?.() && capHttp);
+
+  if (isNative) {
+    const capRes = await capHttp.get({ url: endpoint });
+    if (capRes.status < 200 || capRes.status >= 300) {
+      throw new Error(`HTTP ${capRes.status}`);
+    }
+    return typeof capRes.data === "string" ? JSON.parse(capRes.data) : capRes.data;
+  }
+
+  const res = await fetch(endpoint);
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.details || data?.error || `HTTP ${res.status}`);
+  }
+  return data;
+}
+
 export function renderScanner(container, lang = "sv") {
   const t = copy[lang] || copy.sv;
 
@@ -94,21 +114,20 @@ export function renderScanner(container, lang = "sv") {
 
     try {
       const endpoint = getScanEndpoint(target);
-      const res = await fetch(endpoint);
-      const data = await res.json();
+      const data = await fetchScanData(endpoint);
 
-      if (!res.ok || data.error) {
-        throw new Error(data.details || data.error || "Unknown error");
+      if (!data || data.error) {
+        throw new Error(data?.details || data?.error || "Unknown error");
       }
 
       const scoreClass = data.score >= 75 ? "good" : data.score >= 45 ? "warn" : "bad";
 
-      const rowsHtml = data.checks
+      const rowsHtml = (data.checks || [])
         .map(
           (item) => `
           <tr>
             <td>
-              <strong>${item.name}</strong>
+              <strong>${escapeHtml(item.name)}</strong>
               ${item.value ? `<div class="header-val">${escapeHtml(item.value)}</div>` : ""}
             </td>
             <td>
@@ -125,7 +144,7 @@ export function renderScanner(container, lang = "sv") {
         <div class="scan-summary">
           <div class="stat-card">
             <span class="stat-label">${t.scoreLabel}</span>
-            <strong class="stat-value ${scoreClass}">${data.score} / 100</strong>
+            <strong class="stat-value ${scoreClass}">${escapeHtml(data.score)} / 100</strong>
           </div>
           <div class="stat-card">
             <span class="stat-label">${t.httpsLabel}</span>
@@ -135,7 +154,7 @@ export function renderScanner(container, lang = "sv") {
           </div>
           <div class="stat-card">
             <span class="stat-label">${t.httpStatus}</span>
-            <strong class="stat-value">${data.status}</strong>
+            <strong class="stat-value">${escapeHtml(data.status)}</strong>
           </div>
         </div>
 
@@ -161,7 +180,7 @@ export function renderScanner(container, lang = "sv") {
 }
 
 function escapeHtml(str) {
-  return String(str)
+  return String(str ?? "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
