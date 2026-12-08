@@ -1,3 +1,4 @@
+import { isNative } from "./modules/env.js";
 import { renderDashboard } from "./modules/dashboard.js";
 import { renderScan } from "./modules/scan.js";
 import { renderClient } from "./modules/client.js";
@@ -153,7 +154,7 @@ if (logoImg.complete && logoImg.naturalWidth > 0) showLogo();
 logoImg.addEventListener("load", showLogo);
 logoImg.addEventListener("error", hideLogo);
 
-if ("serviceWorker" in navigator && location.protocol === "https:") {
+if ("serviceWorker" in navigator && location.protocol === "https:" && !isNative()) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 

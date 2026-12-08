@@ -2,5 +2,11 @@
   "appId": "se.cyberfortit.app",
   "appName": "Cyberfort IT",
   "webDir": "www",
-  "server": { "androidScheme": "https" }
+  "backgroundColor": "#020610",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#020610", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#020610" }
+  },
+  "ios": { "contentInset": "always" }
 }

@@ -2,16 +2,25 @@
   "name": "cyberfort-app",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "prepare:www": "rm -rf www && mkdir www && cp -r index.html privacy.html privacy.js app.js styles.css supabase-config.js logo.png manifest.webmanifest sw.js icons modules www/",
-    "cap:add": "npm run prepare:www && npx cap add android && npx cap add ios",
-    "cap:sync": "npm run prepare:www && npx cap sync"
+    "build:www": "node scripts/build-www.mjs",
+    "assets": "npx @capacitor/assets generate --iconBackgroundColor '#020610' --splashBackgroundColor '#020610'",
+    "cap:add": "npm run build:www && npx cap add android && npx cap add ios",
+    "cap:sync": "npm run build:www && npx cap sync",
+    "android": "npm run cap:sync && npx cap open android",
+    "ios": "npm run cap:sync && npx cap open ios"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
     "@capacitor/cli": "^7.0.0",
     "@capacitor/core": "^7.0.0",
-    "@capacitor/ios": "^7.0.0"
+    "@capacitor/ios": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0"
   },
-  "type": "module"
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5"
+  }
 }
