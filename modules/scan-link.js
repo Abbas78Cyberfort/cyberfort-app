@@ -1,3 +1,4 @@
+import { fnUrl } from "./env.js";
 import { esc, findingsHtml, errorMessage } from "./findings-ui.js";
 import { saveResult } from "./state.js";
 
@@ -43,7 +44,7 @@ export function mountLink(el, lang) {
     btn.textContent = t.running;
     out.innerHTML = "";
     try {
-      const res = await fetch(`/.netlify/functions/link-check?url=${encodeURIComponent(url)}`);
+      const res = await fetch(`${fnUrl("link-check")}?url=${encodeURIComponent(url)}`);
       if (!res.ok) throw Object.assign(new Error("http"), { status: res.status });
       const d = await res.json();
       saveResult("link", { risk: d.risk });

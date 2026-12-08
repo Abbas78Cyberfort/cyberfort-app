@@ -1,3 +1,4 @@
+import { fnUrl } from "./env.js";
 import { SUPABASE_URL } from "../supabase-config.js";
 import { authHeaders, accessToken } from "./auth.js";
 
@@ -15,7 +16,7 @@ export async function sb(path, { method = "GET", body, prefer } = {}) {
 
 export async function callFunction(name, body) {
   const token = await accessToken();
-  const res = await fetch(`/.netlify/functions/${name}`, {
+  const res = await fetch(fnUrl(name), {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),

@@ -1,3 +1,4 @@
+import { fnUrl } from "./env.js";
 import { esc, ring, findingsHtml, errorMessage } from "./findings-ui.js";
 import { afterScan } from "./scan-account.js";
 import { saveResult, topIssues, setClientPrefill, setScanRequest, openModule } from "./state.js";
@@ -46,7 +47,7 @@ export function mountWeb(el, lang, req) {
     btn.textContent = t.running;
     out.innerHTML = "";
     try {
-      const res = await fetch(`/.netlify/functions/scan?url=${encodeURIComponent(target)}`);
+      const res = await fetch(`${fnUrl("scan")}?url=${encodeURIComponent(target)}`);
       if (!res.ok) throw Object.assign(new Error("http"), { status: res.status });
       const d = await res.json();
       saveResult("web", { target: d.target, score: d.score, top: topIssues(d.findings) });

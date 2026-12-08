@@ -1,3 +1,4 @@
+import { fnUrl } from "./env.js";
 import { esc, ring, findingsHtml, errorMessage, normalizeDomainInput } from "./findings-ui.js";
 import { afterScan } from "./scan-account.js";
 import { saveResult, topIssues, setClientPrefill, setScanRequest, openModule } from "./state.js";
@@ -42,7 +43,7 @@ export function mountMail(el, lang, req) {
     btn.textContent = t.running;
     out.innerHTML = "";
     try {
-      const res = await fetch(`/.netlify/functions/mail-check?domain=${encodeURIComponent(domain)}`);
+      const res = await fetch(`${fnUrl("mail-check")}?domain=${encodeURIComponent(domain)}`);
       if (!res.ok) throw Object.assign(new Error("http"), { status: res.status });
       const d = await res.json();
       saveResult("mail", { target: d.target, score: d.score, top: topIssues(d.findings) });
