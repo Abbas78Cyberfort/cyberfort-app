@@ -4,8 +4,9 @@ import { isLoggedIn } from "./auth.js";
 const DOMAIN_RE = /^([a-z0-9-]{1,63}\.)+[a-z]{2,63}$/;
 export const isValidDomain = (d) => d.length <= 253 && DOMAIN_RE.test(d);
 
-export const listDomains = () => sb("domains?select=id,domain,verify_token,verified_at,created_at&order=created_at.desc");
+export const listDomains = () => sb("domains?select=id,domain,verify_token,verified_at,created_at,monitor,alert_lang,last_checked_at,monitor_state&order=created_at.desc");
 export const addDomain = (domain) => sb("domains", { method: "POST", body: { domain } });
+export const setMonitor = (id, on, lang) => sb(`domains?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: { monitor: on, alert_lang: lang === "en" ? "en" : "sv" } });
 export const removeDomain = (id) => sb(`domains?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
 export const verifyDomain = (id) => callFunction("verify-domain", { id });
 

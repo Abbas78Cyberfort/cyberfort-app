@@ -1,5 +1,5 @@
 import { signIn, signUp, signOut, requestPasswordReset, setNewPassword, takeRecoveryToken, deleteAccount, isLoggedIn, isAdminSession, userEmail, authConfigured } from "./auth.js";
-import { listDomains, addDomain, removeDomain, verifyDomain, listScans, latestScan, exportAll, isValidDomain } from "./history.js";
+import { listDomains, addDomain, removeDomain, setMonitor, verifyDomain, listScans, latestScan, exportAll, isValidDomain } from "./history.js";
 import { buildReport, downloadPdf } from "./report.js";
 import { pwnedCount } from "./scan-password.js";
 import { setScanRequest, openModule } from "./state.js";
@@ -24,6 +24,8 @@ const copy = {
     noScans: "Ingen historik ännu.", web: "Webb", mail: "E-post", noScanToReport: "Kör en skanning först för att skapa en rapport.",
     data: "Din data", exportBtn: "Ladda ner min data (JSON)", del: "Radera mitt konto", delWarn: "Detta raderar ditt konto, dina domäner och all historik permanent. Skriv RADERA för att bekräfta.", delWord: "RADERA", delBtn: "Radera permanent",
     adminDelNote: "Administratörskonton kan inte raderas härifrån.",
+    monitor: "Daglig övervakning med e-postvarning", monitorNeedVerify: "Verifiera ägarskap för att aktivera övervakning.", monitorOn: "Övervakas", lastCheck: "Senast kontrollerad", notYetChecked: "Första kontrollen sker inom en timme.",
+    monitorFail: "Kunde inte ändra övervakningen.",
   },
   en: {
     title: "My account", tag: "Account",
@@ -43,6 +45,8 @@ const copy = {
     noScans: "No history yet.", web: "Web", mail: "E-mail", noScanToReport: "Run a scan first to create a report.",
     data: "Your data", exportBtn: "Download my data (JSON)", del: "Delete my account", delWarn: "This permanently deletes your account, domains and all history. Type DELETE to confirm.", delWord: "DELETE", delBtn: "Delete permanently",
     adminDelNote: "Administrator accounts cannot be deleted from here.",
+    monitor: "Daily monitoring with e-mail alerts", monitorNeedVerify: "Verify ownership to enable monitoring.", monitorOn: "Monitored", lastCheck: "Last checked", notYetChecked: "The first check runs within an hour.",
+    monitorFail: "Could not change monitoring.",
   },
 };
 
@@ -148,6 +152,10 @@ export function renderAccount(container, lang = "sv") {
           ${verified ? "" : `<button type="button" class="btn-secondary" data-act="verify">${t.verifyBtn}</button>`}
           <button type="button" class="btn-danger" data-act="remove">${t.remove}</button>
         </div>
+        ${verified
+          ? `<label class="check-inline monitor-row"><input type="checkbox" class="monitor-toggle" ${d.monitor ? "checked" : ""} /> <span>${t.monitor}</span></label>
+             ${d.monitor ? `<p class="muted small">${d.last_checked_at ? `${t.lastCheck}: ${esc(new Date(d.last_checked_at).toLocaleString(lang === "en" ? "en-GB" : "sv-SE", { dateStyle: "short", timeStyle: "short" }))}${d.monitor_state && d.monitor_state.web != null ? ` · ${t.web} ${Number(d.monitor_state.web)}/100` : ""}${d.monitor_state && d.monitor_state.mail != null ? ` · ${t.mail} ${Number(d.monitor_state.mail)}/100` : ""}` : t.notYetChecked}</p>` : ""}`
+          : `<p class="muted small">${t.monitorNeedVerify}</p>`}
         <div class="domain-panel" data-panel="${esc(d.id)}"></div>
       </article>`;
   }
@@ -194,6 +202,14 @@ export function renderAccount(container, lang = "sv") {
     });
     container.querySelectorAll(".domain-card [data-act]").forEach((b) =>
       b.addEventListener("click", () => onDomainAction(b.closest(".domain-card").dataset.id, b.dataset.act))
+    );
+    container.querySelectorAll(".monitor-toggle").forEach((box) =>
+      box.addEventListener("change", async () => {
+        const id = box.closest(".domain-card").dataset.id;
+        box.disabled = true;
+        try { await setMonitor(id, box.checked, lang); await loadDomains(); }
+        catch { box.checked = !box.checked; box.disabled = false; msg = { kind: "error", text: t.monitorFail }; fillNote(); }
+      })
     );
     container.querySelector("#acc-export").addEventListener("click", async () => {
       try {
