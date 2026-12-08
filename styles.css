@@ -1062,3 +1062,21 @@ details.card-box summary { cursor: pointer; font: 500 0.8rem var(--font-mono); t
 .hops code { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-bright); }
 
 @media (max-width: 640px) { .dash-top { grid-template-columns: 1fr; } .help-cta { flex-direction: column; align-items: flex-start; } }
+
+/* ---- account ---- */
+.acc-form { max-width: 380px; }
+.check-inline { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.check-inline input { width: 18px; height: 18px; accent-color: #2db4ff; }
+.domain-card { margin: 12px 0; }
+.domain-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.domain-name { font-family: var(--font-mono); font-size: 1rem; word-break: break-all; }
+.status-chip { font: 600 0.68rem var(--font-mono); letter-spacing: 0.06em; padding: 4px 10px; border-radius: 4px; border: 1px solid; text-transform: uppercase; }
+.status-chip.ok { color: #22e58a; } .status-chip.off { color: #9fb1c2; }
+.domain-panel { margin-top: 10px; }
+.txt-box { margin: 8px 0; display: grid; gap: 4px; }
+.txt-box dt { font: 500 0.7rem var(--font-mono); text-transform: uppercase; color: var(--muted); letter-spacing: 0.08em; }
+.txt-box dd { margin: 0 0 6px; } .txt-box code { display: block; padding: 8px 10px; background: rgba(6, 12, 24, 0.9); border: 1px solid var(--border); border-radius: 6px; font-family: var(--font-mono); font-size: 0.82rem; word-break: break-all; color: var(--accent-bright); }
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.history li { display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline; font-family: var(--font-mono); font-size: 0.82rem; }
+.danger-zone summary { color: #ff5470; cursor: pointer; font: 500 0.8rem var(--font-mono); text-transform: uppercase; }
+.account-note { margin-top: 12px; }
