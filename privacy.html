@@ -37,7 +37,7 @@
           <li><strong>Webbplatsskanner:</strong> den webbadress du anger skickas till vår server för att kontrolleras. Ditt IP-nummer används tillfälligt för att begränsa missbruk (max antal förfrågningar per minut) och kan ligga i serverloggar hos vår hostingleverantör.</li>
           <li><strong>Domän- och länkkontroller:</strong> domäner och länkar du anger skickas till vår serverfunktion för att kontrolleras (publika inställningar, DNS och omdirigeringar). De sparas inte på servern. De senaste resultaten (poäng och domännamn) sparas endast lokalt på din enhet.</li>
           <li><strong>Lösenordskontroll:</strong> lösenordet lämnar aldrig din enhet. Endast de fem första tecknen i dess SHA-1-hash skickas till Have I Been Pwned (api.pwnedpasswords.com) för att kontrollera läckor.</li>
-          <li><strong>Konto (valfritt):</strong> e-postadress och lösenord (hanteras av Supabase Auth; lösenordet lagras aldrig i klartext), sparade domäner, verifieringsstatus och historik över dina skanningar (poäng och resultat). Syfte: att visa din historik och skapa rapporter. Du kan när som helst ladda ner din data eller radera kontot i appen under &quot;Mitt konto&quot;; då raderas allt permanent. Personal loggar in med samma system.</li>
+          <li><strong>Konto (valfritt):</strong> e-postadress och lösenord (hanteras av Supabase Auth; lösenordet lagras aldrig i klartext), sparade domäner, verifieringsstatus och historik över dina skanningar (poäng och resultat). Syfte: att visa din historik och skapa rapporter. Om du slår på övervakning för en verifierad domän kontrollerar vi den automatiskt (ungefär dagligen), sparar resultaten i din historik och skickar varningar till din kontoadress. Du kan när som helst ladda ner din data eller radera kontot i appen under &quot;Mitt konto&quot;; då raderas allt permanent. Personal loggar in med samma system.</li>
           <li><strong>På din enhet:</strong> språkval sparas lokalt i webbläsaren/appen, och en personalsession sparas tillfälligt tills fliken eller appen stängs. Vi använder inga reklam- eller spårningscookies och ingen analysverktyg.</li>
         </ul>
 
@@ -48,6 +48,7 @@
         <ul>
           <li>Supabase (databas och inloggning) – lagringsregion: [FYLL I, t.ex. EU/Stockholm]</li>
           <li>Netlify (hosting och serverfunktion)</li>
+          <li>Resend (utskick av e-postvarningar, endast om du slagit på övervakning)</li>
           <li>Have I Been Pwned (lösenordskontroll, endast hash-prefix)</li>
           <li>Google DNS (DNSSEC-kontroll av publika domännamn)</li>
           <li>Google Fonts (teckensnitt hämtas från Google när sidan visas, vilket innebär att din IP-adress kan skickas till Google)</li>
@@ -84,7 +85,7 @@
           <li><strong>Website scanner:</strong> the web address you enter is sent to our server to be checked. Your IP address is used temporarily for abuse limiting (maximum requests per minute) and may appear in server logs at our hosting provider.</li>
           <li><strong>Domain and link checks:</strong> domains and links you enter are sent to our server function to be checked (public settings, DNS and redirects). They are not stored on the server. Your latest results (scores and domain names) are stored only locally on your device.</li>
           <li><strong>Password check:</strong> the password never leaves your device. Only the first five characters of its SHA-1 hash are sent to Have I Been Pwned (api.pwnedpasswords.com) to check for breaches.</li>
-          <li><strong>Account (optional):</strong> email address and password (handled by Supabase Auth; the password is never stored in plain text), saved domains, verification status and history of your scans (scores and results). Purpose: to show your history and create reports. You can download your data or delete the account at any time in the app under &quot;My account&quot;; everything is then permanently deleted. Staff sign in with the same system.</li>
+          <li><strong>Account (optional):</strong> email address and password (handled by Supabase Auth; the password is never stored in plain text), saved domains, verification status and history of your scans (scores and results). Purpose: to show your history and create reports. If you switch on monitoring for a verified domain we check it automatically (about daily), save the results in your history and send alerts to your account address. You can download your data or delete the account at any time in the app under &quot;My account&quot;; everything is then permanently deleted. Staff sign in with the same system.</li>
           <li><strong>On your device:</strong> your language choice is stored locally, and a staff session is kept temporarily until the tab or app is closed. We use no advertising or tracking cookies and no analytics tools.</li>
         </ul>
 
@@ -95,6 +96,7 @@
         <ul>
           <li>Supabase (database and sign-in) – storage region: [FILL IN, e.g. EU/Stockholm]</li>
           <li>Netlify (hosting and server function)</li>
+          <li>Resend (sending alert e-mails, only if you switched on monitoring)</li>
           <li>Have I Been Pwned (password check, hash prefix only)</li>
           <li>Google DNS (DNSSEC check of public domain names)</li>
           <li>Google Fonts (fonts are loaded from Google when the page is shown, which means your IP address may be sent to Google)</li>
