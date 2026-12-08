@@ -133,7 +133,7 @@ export function renderBusiness(container, lang = "sv") {
         <div class="form-actions"><button type="button" id="goto-admin" class="btn-primary">${t.lockedBtn}</button></div>
       </div>`;
     container.querySelector("#goto-admin").addEventListener("click", () =>
-      window.dispatchEvent(new CustomEvent("cf-open-module", { detail: "admin" }))
+      window.dispatchEvent(new CustomEvent("cf-open-module", { detail: "account" }))
     );
     return;
   }

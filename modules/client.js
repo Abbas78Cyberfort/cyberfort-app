@@ -1,5 +1,5 @@
 import { SUPABASE_URL, isSupabaseConfigured } from "../supabase-config.js";
-import { authHeaders, isAdminSession, randomId } from "./auth.js";
+import { authHeaders, isAdminSession, randomId, userEmail } from "./auth.js";
 import { takeClientPrefill } from "./state.js";
 
 const COOLDOWN_MS = 30000;
@@ -339,6 +339,7 @@ export function renderClient(container, lang = "sv") {
 
     bindEvents();
 
+    if (userEmail()) { const em = container.querySelector("#client-email"); if (em && !em.value) em.value = userEmail(); }
     const pf = takeClientPrefill();
     if (pf) {
       const set = (id, v) => { const el = container.querySelector(id); if (el && v) el.value = v; };

@@ -1,100 +1,121 @@
-// Admin authentication against Supabase Auth (REST, no extra libraries).
-// - Customers never log in: they can only submit a ticket (anon INSERT, see supabase-security.sql).
-// - The session lives in sessionStorage (cleared when the tab/app is closed).
-// - "Admin" is decided on the server: public.is_admin() + RLS. The UI only mirrors it.
+// Supabase Auth (REST, no libraries) for customers AND staff.
+// - Anyone can register as a customer; admin rights come ONLY from public.admins (checked server-side via is_admin()).
+// - Customers may stay signed in on their device (localStorage). Admin sessions are NEVER persisted (sessionStorage only).
 import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from "../supabase-config.js";
 
-const KEY = "cf_admin_session";
+const KEY = "cf_session";
 let session = load();
 
-function nowSec() {
-  return Math.floor(Date.now() / 1000);
-}
+const nowSec = () => Math.floor(Date.now() / 1000);
 
 function load() {
-  try {
-    const s = JSON.parse(sessionStorage.getItem(KEY) || "null");
-    return s && s.refresh_token && s.isAdmin ? s : null;
-  } catch {
-    return null;
+  for (const store of [safe(() => localStorage), safe(() => sessionStorage)]) {
+    try {
+      const s = JSON.parse(store.getItem(KEY) || "null");
+      if (s && s.refresh_token) return s;
+    } catch {
+      /* ignore */
+    }
   }
+  return null;
 }
+function safe(fn) { try { return fn(); } catch { return { getItem: () => null, setItem() {}, removeItem() {} }; } }
 
 function persist() {
-  try {
-    if (session) sessionStorage.setItem(KEY, JSON.stringify(session));
-    else sessionStorage.removeItem(KEY);
-  } catch {
-    /* storage unavailable */
-  }
+  const local = safe(() => localStorage);
+  const sess = safe(() => sessionStorage);
+  try { local.removeItem(KEY); sess.removeItem(KEY); } catch { /* ignore */ }
+  if (!session) return;
+  // admin => never persisted beyond the tab; customer => only if "remember" was chosen
+  const store = session.isAdmin || !session.remember ? sess : local;
+  try { store.setItem(KEY, JSON.stringify(session)); } catch { /* ignore */ }
 }
 
 function emit() {
-  window.dispatchEvent(new CustomEvent("cf-auth", { detail: { admin: isAdminSession() } }));
+  window.dispatchEvent(new CustomEvent("cf-auth", { detail: { admin: isAdminSession(), loggedIn: isLoggedIn() } }));
 }
 
-async function authPost(path, body, token) {
+async function authFetch(path, { method = "POST", body, token } = {}) {
   const headers = { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(body || {}),
-  });
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.error_description || data.msg || data.message || `HTTP ${res.status}`);
     err.status = res.status;
+    err.code = data.error_code || data.code;
     throw err;
   }
   return data;
 }
 
-async function serverSaysAdmin(token) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/is_admin`, {
+async function rpc(name, token, args = {}) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
     method: "POST",
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: "{}",
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
   });
-  if (!res.ok) return false;
-  return (await res.json()) === true;
+  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
 }
 
-/** True when an admin session exists (without any server call). */
-export function isAdminSession() {
-  return Boolean(session && session.isAdmin);
-}
+export const authConfigured = isSupabaseConfigured;
+export const isLoggedIn = () => Boolean(session && session.access_token);
+export const isAdminSession = () => Boolean(session && session.isAdmin);
+export const userEmail = () => (session ? session.email || "" : "");
+export const adminEmail = userEmail;
 
-export function adminEmail() {
-  return session ? session.email || "" : "";
-}
-
-export async function signIn(email, password) {
-  if (!isSupabaseConfigured()) throw new Error("NOT_CONFIGURED");
-  const data = await authPost("token?grant_type=password", { email, password });
-  const ok = await serverSaysAdmin(data.access_token);
-  if (!ok) {
-    // A valid account that is not in public.admins gets no session at all.
-    try {
-      await authPost("logout", {}, data.access_token);
-    } catch {
-      /* ignore */
-    }
-    throw new Error("NOT_ADMIN");
-  }
+async function startSession(data, email, remember) {
+  let isAdmin = false;
+  try { isAdmin = (await rpc("is_admin", data.access_token)) === true; } catch { /* treat as customer */ }
   session = {
     access_token: data.access_token,
     refresh_token: data.refresh_token,
     expires_at: nowSec() + Number(data.expires_in || 3600),
     email: (data.user && data.user.email) || email,
-    isAdmin: true,
+    isAdmin,
+    remember: Boolean(remember) && !isAdmin,
   };
   persist();
   emit();
+}
+
+export async function signIn(email, password, remember = true) {
+  if (!isSupabaseConfigured()) throw new Error("NOT_CONFIGURED");
+  const data = await authFetch("token?grant_type=password", { body: { email, password } });
+  await startSession(data, email, remember);
+  return { isAdmin: isAdminSession() };
+}
+
+/** Returns { confirmed: boolean } – false when the user must confirm via e-mail first. */
+export async function signUp(email, password, remember = true) {
+  if (!isSupabaseConfigured()) throw new Error("NOT_CONFIGURED");
+  const data = await authFetch("signup", { body: { email, password } });
+  if (data.access_token) {
+    await startSession(data, email, remember);
+    return { confirmed: true };
+  }
+  return { confirmed: false };
+}
+
+export async function requestPasswordReset(email) {
+  await authFetch("recover", { body: { email } });
+}
+
+/** Called on app start: if the URL hash carries a recovery token, return it (and clean the URL). */
+export function takeRecoveryToken() {
+  const h = new URLSearchParams(location.hash.replace(/^#/, ""));
+  if (h.get("type") === "recovery" && h.get("access_token")) {
+    const token = h.get("access_token");
+    history.replaceState(null, "", location.pathname + location.search);
+    return token;
+  }
+  return null;
+}
+
+export async function setNewPassword(token, password) {
+  await authFetch("user", { method: "PUT", token, body: { password } });
 }
 
 export async function signOut() {
@@ -102,46 +123,40 @@ export async function signOut() {
   session = null;
   persist();
   emit();
-  if (token) {
-    try {
-      await authPost("logout", {}, token);
-    } catch {
-      /* ignore */
-    }
-  }
+  if (token) { try { await authFetch("logout", { token }); } catch { /* ignore */ } }
+}
+
+export async function deleteAccount() {
+  const token = await accessToken();
+  if (!token) throw new Error("NOT_SIGNED_IN");
+  await rpc("delete_my_account", token);
+  session = null;
+  persist();
+  emit();
 }
 
 async function refresh() {
-  const data = await authPost("token?grant_type=refresh_token", { refresh_token: session.refresh_token });
-  session = {
-    ...session,
-    access_token: data.access_token,
-    refresh_token: data.refresh_token,
-    expires_at: nowSec() + Number(data.expires_in || 3600),
-  };
+  const data = await authFetch("token?grant_type=refresh_token", { body: { refresh_token: session.refresh_token } });
+  session = { ...session, access_token: data.access_token, refresh_token: data.refresh_token, expires_at: nowSec() + Number(data.expires_in || 3600) };
   persist();
 }
 
-/**
- * Headers for Supabase REST calls.
- * Admin session → user JWT. Customer → only the public key (can only INSERT a ticket).
- */
-export async function authHeaders(prefer = "return=representation") {
+export async function accessToken() {
   if (session && session.expires_at - 60 < nowSec()) {
-    try {
-      await refresh();
-    } catch {
-      session = null;
-      persist();
-      emit();
-    }
+    try { await refresh(); } catch { session = null; persist(); emit(); }
   }
+  return session ? session.access_token : null;
+}
+
+/** Headers for Supabase REST. Signed in => user JWT, otherwise only the public key (anon can only INSERT a ticket). */
+export async function authHeaders(prefer = "return=representation") {
+  const token = await accessToken();
   const headers = { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: prefer };
-  if (session) headers.Authorization = `Bearer ${session.access_token}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
   return headers;
 }
 
-/** Cryptographically random short id, e.g. TCK-9F3A1C7B (replaces the guessable 3-digit ids). */
+/** Cryptographically random short id, e.g. TCK-9F3A1C7B */
 export function randomId(prefix) {
   const bytes = new Uint8Array(4);
   crypto.getRandomValues(bytes);

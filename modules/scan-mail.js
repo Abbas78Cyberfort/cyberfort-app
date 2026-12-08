@@ -1,4 +1,5 @@
 import { esc, ring, findingsHtml, errorMessage, normalizeDomainInput } from "./findings-ui.js";
+import { afterScan } from "./scan-account.js";
 import { saveResult, topIssues, setClientPrefill, setScanRequest, openModule } from "./state.js";
 
 const copy = {
@@ -66,6 +67,7 @@ export function mountMail(el, lang, req) {
         setScanRequest({ tab: "web", domain: d.target, auto: true });
         openModule("scan");
       });
+      afterScan(out, "mail", d, lang);
     } catch (err) {
       out.innerHTML = `<div class="alert-box error" role="alert">${esc(errorMessage(err.status, t))}</div>`;
     } finally {
