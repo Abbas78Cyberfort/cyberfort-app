@@ -11,7 +11,8 @@ export const MAX_REDIRECTS = 4;
 const RATE_WINDOW_MS = 60_000;
 const hits = new Map();
 
-const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
+// Capacitor apps run from https://localhost (Android) and capacitor://localhost (iOS)
+const ALLOWED_ORIGINS = ["https://localhost", "capacitor://localhost", ...(process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean)];
 
 export function isBlockedIp(ip) {
   const v = net.isIP(ip);
