@@ -3,8 +3,8 @@ import { renderScan } from "./modules/scan.js";
 import { renderClient } from "./modules/client.js";
 import { renderBusiness } from "./modules/business.js";
 import { renderAcademy } from "./modules/academy.js";
-import { renderAdmin } from "./modules/admin.js";
-import { isAdminSession, signOut } from "./modules/auth.js";
+import { renderAccount } from "./modules/account.js";
+import { isAdminSession, isLoggedIn } from "./modules/auth.js";
 
 const shellCopy = {
   sv: {
@@ -33,7 +33,7 @@ const modules = {
   academy: renderAcademy,
   client: renderClient,
   business: renderBusiness,
-  admin: renderAdmin,
+  account: renderAccount,
 };
 
 let currentLang = localStorage.getItem("cyberfort_lang") || "sv";
@@ -53,9 +53,11 @@ const adminBtn = document.getElementById("admin-btn");
 
 function updateAdminUi() {
   const on = isAdminSession();
-  adminBtn.textContent = on ? "ADMIN ✓" : "ADMIN";
-  adminBtn.classList.toggle("is-on", on);
-  adminBtn.setAttribute("aria-label", on ? "Admin (signed in)" : "Admin sign-in");
+  const li = isLoggedIn();
+  const en = currentLang === "en";
+  adminBtn.textContent = li ? (en ? "ACCOUNT ✓" : "KONTO ✓") : en ? "SIGN IN" : "LOGGA IN";
+  adminBtn.classList.toggle("is-on", li);
+  adminBtn.setAttribute("aria-label", li ? "Account (signed in)" : "Sign in");
   // Business is a management panel: only shown once an admin is signed in.
   document.querySelector('.nav-btn[data-module="business"]').hidden = !on;
 }
@@ -111,12 +113,13 @@ langButtons.forEach((btn) => {
     currentLang = btn.dataset.lang;
     localStorage.setItem("cyberfort_lang", currentLang);
     applyShellLanguage();
+    updateAdminUi();
     renderActiveModule();
   });
 });
 
 adminBtn.addEventListener("click", () => {
-  currentModule = "admin";
+  currentModule = "account";
   renderActiveModule();
 });
 
@@ -130,8 +133,8 @@ window.addEventListener("cf-open-module", (e) => {
 
 window.addEventListener("cf-auth", () => {
   updateAdminUi();
-  // after login go to the business dashboard, after logout leave admin-only views
-  currentModule = isAdminSession() ? "business" : currentModule === "business" || currentModule === "admin" ? "dashboard" : currentModule;
+  if (isAdminSession()) currentModule = "business"; // staff land in the management panel
+  else if (currentModule === "business") currentModule = isLoggedIn() ? "account" : "dashboard";
   renderActiveModule();
 });
 
